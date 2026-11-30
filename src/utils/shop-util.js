@@ -576,9 +576,9 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
         const destinations = [];
         let amount = 0;
         for (const 곳 of 곳들) {
-            // 주문서가 배송지마다 보낼 줄(곳.줄)을 정해 넘긴다 — 같은 상품 보내기·나눠 보내기 모두. 없으면 나눈 수량으로.
+            // 주문서가 배송지마다 보낼 줄(곳.줄 — 그 배송지 수량)을 정해 넘긴다. 없으면 따로 정한 수량(곳.수량), 그것도 없으면 한 곳당 수량.
             const 줄 = Array.isArray(곳?.줄) ? 곳.줄.map((p) => ({ ...p }))
-                : products.map((p, i) => ({ ...p, order_count: Number(곳?.수량?.[i]) || 0 })).filter((p) => p.order_count > 0);
+                : products.map((p, i) => ({ ...p, order_count: 곳?.수량 && typeof 곳.수량 === 'object' ? Number(곳.수량[i]) || 0 : Number(p?.order_count) || 0 })).filter((p) => p.order_count > 0);
             const 배송지 = { zonecode: 곳.zonecode, addr: 곳.addr, country_code: 'KR', country_name: '' };
             const d = await makePayData(줄, { ...배송지, use_point: 0 });
             amount += Number(d.amount) || 0;

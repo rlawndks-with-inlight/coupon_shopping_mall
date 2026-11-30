@@ -138,7 +138,7 @@ t('옵션은 「옵션·추가상품」 금액 한 줄 — 0 이면 안 나오�
   brief.includes("{Number(options) !== 0 && <줄 label={translate('옵션·추가상품')} value={부호돈(options)} />}")
   && summary.includes("{Number(options) !== 0 && (") && summary.includes("{Number(options) < 0 ? '-' : '+'}"));
 t('카트 화면처럼 금액 나누기를 안 넘기면 예전 「총액」 한 줄', summary.includes('Number.isFinite(goods) ?') && summary.includes("translate('총액')"));
-t('주문서가 금액 나누기를 한 번 계산해 세 곳에 나눠 준다', (sheet.match(/orderAmountBreakdown\(products\)/g) ?? []).length === 1 && /const 금액나눔 = /.test(sheet));
+t('주문서가 금액 나누기를 한 번 계산해 세 곳에 나눠 준다', (sheet.match(/orderAmountBreakdown\(/g) ?? []).length === 1 && /const 금액나눔 = orderAmountBreakdown\(여러곳 \? 합친줄\(곳들, products\) : products\);/.test(sheet));
 t('할인은 있을 때만 적는다(정가 > 판매가일 때만 생긴다)',
   /Number\(discount\) > 0 && \(/.test(summary) && brief.includes('Number(discount) > 0 &&'));
 

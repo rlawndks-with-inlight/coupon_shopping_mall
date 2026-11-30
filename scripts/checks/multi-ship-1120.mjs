@@ -6,7 +6,7 @@ import { FRONT_ROOT, BACK_ROOT } from './_roots.mjs';
 //  ② 결제 확정은 묶음 합계·묶음 번호로만, 묶음 주문 전부를 한꺼번에
 //  ③ 포스페이 취소·통지·대조는 묶음 번호와 묶음 전체 환불로 비교(다른 배송지 취소를 이 주문 몫으로 보지 않게)
 //  ④ 주문 만들기: 포스페이·포인트 없음·국내·몰 설정 켠 곳·10곳까지, 배송지마다 금액 재계산, 합쳐서 재고 검사
-//  ⑤ 주문서: 켠 몰·포스페이 있을 때만 단추, 수량 다 나눠야 결제, 배송지별 금액 합
+//  ⑤ 주문서: 켠 몰·포스페이 있을 때만 단추, 수량은 배송지마다 정한다(방식 고르기 없음, 11/27), 배송지별 금액 합
 import { readFileSync } from 'fs';
 const 백 = (p) => readFileSync(BACK_ROOT + p, 'utf8');
 const 앞 = (p) => readFileSync(FRONT_ROOT + p, 'utf8');
@@ -82,8 +82,8 @@ const 설정 = 앞('src/pages/manager/settings/default/[brand_id].js');
 t('⑤ 켠 몰·포스페이 있을 때만 「여러 곳으로 배송」, 켜면 포스페이만 보인다',
   /const 여러곳가능 = !\[0, '0', false, 'false'\]\.includes\(themeDnsData\?\.setting_obj\?\.multi_ship\) && 모든결제수단\.some\(\(m\) => m\?\.type == 'auth_forspay'\);/.test(주문서)
   && /const paymentModules = 여러곳 \? 모든결제수단\.filter\(\(m\) => m\?\.type == 'auth_forspay'\) : 모든결제수단;/.test(주문서));
-t('⑤ 결제 전 검사(수량 다 나누기·받는 분·연락처·주소·추가상품·배송 안 함·포인트)', /const 문제 = 여러곳검사\(곳들, products, isValidPhoneNumber, 보내는방식\);/.test(주문서) && /여러 곳으로 배송할 때는 포인트를 사용할 수 없습니다/.test(주문서));
-t('⑤ 금액은 배송지별 calcOrderTotals 의 합', /const 곳금액 = 여러곳 \? 곳별금액\(곳들, products, 보내는방식\) : null;/.test(주문서) && /calcOrderTotals\(곳의줄\(곳, products, 방식\), 0, \{ \.\.\.곳, country_code: 'KR' \}\)/.test(편집));
+t('⑤ 결제 전 검사(받는 분·연락처·주소·보낼 상품·추가상품·배송 안 함·포인트)', /const 문제 = 여러곳검사\(곳들, products, isValidPhoneNumber\);/.test(주문서) && /여러 곳으로 배송할 때는 포인트를 사용할 수 없습니다/.test(주문서));
+t('⑤ 금액은 배송지별 calcOrderTotals 의 합', /const 곳금액 = 여러곳 \? 곳별금액\(곳들, products\) : null;/.test(주문서) && /calcOrderTotals\(곳의줄\(곳, products\), 0, \{ \.\.\.곳, country_code: 'KR' \}\)/.test(편집));
 t('⑤ 결제: 배송지마다 makePayData, 목록은 JSON 한 칸', /const d = await makePayData\(줄, \{ \.\.\.배송지, use_point: 0 \}\);/.test(util) && /destinations_json: JSON\.stringify\(destinations\)/.test(util));
 // 주석의 「선물하기라고 부르지 않는다」는 빼고, 화면 글자·코드에만 없는지 본다
 const 주석뺌 = (x) => x.split('\n').filter((l) => !/^\s*(\/\/|\*|\{\/\*)/.test(l)).join('\n');
@@ -93,23 +93,28 @@ t('⑤ 관리자 배송비설정 스위치(기본 켜짐, 끄면 0)', /\['multi_
 
 // 11/20 재검토에서 고친 것
 t('⑥ 「다시 결제하기」·새로고침이 배송지 목록을 되살린다(10곳을 다시 쓰게 하지 않는다)',
-  /saveRetryDraft\(payData, \{ addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 보내는방식 \}, isBuyNow\(\)\);/.test(주문서)
-  && /saveSessionDraft\(payData, \{ addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 보내는방식 \}/.test(주문서)
-  && /if \(s\.여러곳 === true && Array\.isArray\(s\.곳들\) && s\.곳들\.length >= 2\) \{ set여러곳\(true\); set곳들\(s\.곳들\); set보내는방식\(/.test(주문서));
-t('⑥ 상품 줄이 바뀌면 배송지별 수량을 되돌린다(줄 번호가 밀려 다른 상품에 붙지 않게)', /if \(지난\.모양 !== 줄모양\) \{/.test(주문서) && /상품이 바뀌어 배송지별 수량을 처음으로 되돌렸습니다/.test(주문서));
-// 11/23 — 수량만 바뀌면 되돌리지 않고 배송지 1 에서 더하고 뺀다, 줄 모양은 옵션 id 로만(가격 다시 받아 와도 안 풀림), 처음 불러올 때는 안 건드림
+  /saveRetryDraft\(payData, \{ addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 수량방식: 'base' \}, isBuyNow\(\)\);/.test(주문서)
+  && /saveSessionDraft\(payData, \{ addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 수량방식: 'base' \}/.test(주문서));
+// 11/28 전 초안 — same(곳마다 담은 그대로)은 모두 한 곳당 수량을 따르게, split·base 는 따로 정한 수량 그대로 되살린다
+t('⑥ 옛 초안(같은 상품 보내기)은 한 곳당 수량으로, 나눠 둔 초안은 따로 정한 수량으로 되살린다',
+  /const 따로둔 = s\.수량방식 === 'base' \|\| s\.보내는방식 === 'split';/.test(주문서)
+  && /set곳들\(s\.곳들\.map\(\(곳\) => \(\{ \.\.\.곳, 수량: 따로둔 && 곳\?\.수량 && typeof 곳\.수량 === 'object' \? 곳\.수량 : null \}\)\)\);/.test(주문서));
+t('⑥ 상품 줄이 바뀌면 따로 정한 수량을 풀어 한 곳당 수량으로(줄 번호가 밀려 다른 상품에 붙지 않게)',
+  /if \(지난\.모양 !== 줄모양 && 곳들\.some\(따로정함\)\) \{\s*set곳들\(\(prev\) => prev\.map\(\(곳\) => \(\{ \.\.\.곳, 수량: null \}\)\)\);/.test(주문서)
+  && /상품이 바뀌어 수량을 다르게 정한 배송지를 한 곳당 수량으로 되돌렸습니다/.test(주문서));
 {
-  const 효과 = 주문서.slice(주문서.indexOf('const 줄모양 ='), 주문서.indexOf('}, [줄모양, 줄수량.join'));
-  t('⑰ 줄 모양은 상품·추가상품·옵션 id 로만(옵션 객체 통째 JSON 아님)', !/JSON\.stringify/.test(효과) && /o\?\.id \?\? o\?\.option_name/.test(효과));
+  const 효과 = 주문서.slice(주문서.indexOf('const 줄모양 ='), 주문서.indexOf('}, [줄모양, 여러곳]);'));
+  t('⑰ 줄 모양은 상품·추가상품·옵션 id 로만(옵션 객체 통째 JSON 아님)', 효과.length > 0 && !/JSON\.stringify/.test(효과) && /o\?\.id \?\? o\?\.option_name/.test(효과));
   t('⑰ 처음 불러올 때(빈 목록)는 되돌리지 않는다', /if \(!지난 \|\| !지난\.모양 \|\| !여러곳\) return;/.test(효과));
-  t('⑰ 수량만 바뀌면 주문수량반영', /set곳들\(\(prev\) => 주문수량반영\(prev, 지난\.수량, 줄수량\)\)/.test(효과));
-  const i = 편집.indexOf('export const 주문수량반영 = '); const r = 편집.slice(i); const m = r.slice(1).match(/\n(?:export )?const /);
-  const 반영 = new Function(`${r.slice(0, m.index + 1).replace(/^export /, '')}\nreturn 주문수량반영;`)();
-  const 칸 = (g) => g.map((x) => [0, 1].map((j) => Number(x.수량?.[j]) || 0));
-  const 시작 = [{ 수량: { 0: 1, 1: 2 } }, { 수량: { 0: 2 } }, { 수량: { 0: 1 } }];
-  eq('⑰ 늘면 배송지 1 에 더한다(나머지 배송지 그대로)', 칸(반영(시작, [4, 2], [6, 2])), [[3, 2], [2, 0], [1, 0]]);
-  eq('⑰ 줄면 배송지 1 에서 먼저, 모자라면 뒤 배송지부터', 칸(반영(시작, [4, 2], [2, 2])), [[0, 2], [2, 0], [0, 0]]);
-  eq('⑰ 두 줄이 같이 줄어도 합계가 맞는다', 칸(반영(시작, [4, 2], [1, 1])), [[0, 1], [1, 0], [0, 0]]);
+  // 11/28 — 위 상품 목록의 수량이 한 곳당 수량이다(고칠 수 있다). 칸 이름만 「한 곳당 수량·금액」으로, 아래에 곱하기 한 줄
+  const 카트줄 = 앞('src/views/@dashboard/e-commerce/checkout/cart/CheckoutCartProduct.js');
+  const 카트표 = 앞('src/views/@dashboard/e-commerce/checkout/cart/CheckoutCartProductList.js');
+  t('⑰ 위 상품 목록은 한 곳당 수량(수량 단추 그대로) + 칸 이름 + 곱하기 한 줄',
+    /products=\{products\}\s*onDelete=\{onDelete\}/.test(주문서) && /perPlace=\{여러곳\}/.test(주문서) && !/lockQuantity|보일줄/.test(주문서 + 카트줄 + 카트표)
+    && /translate\(perPlace \? '한 곳당 수량' : '수량'\)/.test(카트줄) && /translate\(perPlace \? '한 곳당 금액' : '총액'\)/.test(카트줄)
+    && /translate\(perPlace \? '한 곳당 수량' : '수량'\)/.test(카트표) && /translate\(perPlace \? '한 곳당 금액' : '총액'\)/.test(카트표) && /perPlace=\{perPlace\}/.test(카트표)
+    && /const 금액나눔 = orderAmountBreakdown\(여러곳 \? 합친줄\(곳들, products\) : products\);/.test(주문서)
+    && /여러 곳으로 배송: 한 곳당 \{\{each\}\}개씩 × 배송지 \{\{n\}\}곳 = 상품 \{\{count\}\}개/.test(주문서) && !/주문수량반영/.test(주문서 + 편집));
 }
 t('⑥ 여러 곳이면 PC 포인트 칸도 숨긴다', /enablePoint=\{!여러곳\}/.test(주문서));
 t('⑥ 다른 화면의 옛 설정 저장이 스위치 값을 지우지 못한다(끈 몰이 조용히 다시 켜지지 않게, 보내지 않았을 때만 DB 값 0·1 유지)',
@@ -118,66 +123,54 @@ t('⑥ 다른 화면의 옛 설정 저장이 스위치 값을 지우지 못한�
 
 // 편집 화면의 계산을 실제로 돌린다(React 없이 순수 함수만)
 {
-  const 뽑기 = (name) => { const i = 편집.indexOf(`export const ${name} = `); const r = 편집.slice(i); const m = r.slice(1).match(/\n(?:export )?const |\nexport default/); return r.slice(0, m ? m.index + 1 : r.length).replace(/^export /, ''); };
+  const 뽑기 = (name) => { const i = 편집.search(new RegExp(`(?:export )?const ${name} = `)); const r = 편집.slice(i); const m = r.slice(1).match(/\n(?:export )?const |\nexport default|\n\/\/ /); return r.slice(0, m ? m.index + 1 : r.length).replace(/^export /, ''); };
   const isAddonLine = (p) => Number(p?.addon_line) === 1;
-  const f = new Function('isAddonLine', 'calcOrderTotals', [뽑기('최대곳'), 뽑기('곳의줄'), 뽑기('남은수량'), 뽑기('여러곳검사')].join('\n') + '\nreturn { 곳의줄, 남은수량, 여러곳검사 };')(isAddonLine, () => ({}));
+  const 이름들 = ['최대곳', '빈곳', '담은수량표', '따로정함', '처음곳들', '곳의줄', '합친줄', '수량요약', '여러곳검사', '곳수량최대', '곳수량정하기', '따로정하기'];
+  const f = new Function('isAddonLine', 'calcOrderTotals', 이름들.map(뽑기).join('\n') + `\nreturn { ${이름들.join(', ')} };`)(isAddonLine, () => ({}));
   const 상품 = [{ id: 7, product_name: '홍게', order_count: 3 }, { id: 7, product_name: '홍게', addon_line: 1, order_count: 2 }];
   const 전화 = (v) => /^010-?\d{4}-?\d{4}$/.test(String(v ?? ''));
+  // 수량 — undefined 면 한 곳당 수량을 따르는 배송지, {줄번호: 개수} 면 「이 곳만 수량 다르게」
   const 곳 = (수량, 덧) => ({ receiver: '김', addr_phone: '010-1234-5678', zonecode: '06000', addr: '서울', 수량, ...덧 });
-  eq('⑤ 남은 수량 = 주문 수량 − 나눈 합', f.남은수량([곳({ 0: 2, 1: 1 }), 곳({ 0: 1 })], 상품), [0, 1]);
-  eq('⑤ 다 안 나누면 결제 못 함', f.여러곳검사([곳({ 0: 2, 1: 1 }), 곳({ 0: 1 })], 상품, 전화)?.[0], '「{{name}}」 {{n}}개를 아직 배송지에 나누지 않았습니다.');
-  eq('⑤ 추가상품만 간 배송지는 막는다', f.여러곳검사([곳({ 0: 3, 1: 1 }), 곳({ 1: 1 })], 상품, 전화)?.[0], '{{n}}번째 배송지: 추가상품은 본상품과 같은 곳으로 보내 주세요.');
-  eq('⑤ 연락처가 틀리면 막는다', f.여러곳검사([곳({ 0: 2, 1: 2 }), 곳({ 0: 1 }, { addr_phone: '12' })], 상품, 전화)?.[0], '{{n}}번째 배송지의 연락처를 정확히 입력해 주세요.');
-  eq('⑤ 다 맞으면 통과', f.여러곳검사([곳({ 0: 2, 1: 2 }), 곳({ 0: 1 })], 상품, 전화), null);
-  eq('⑤ 한 곳만이면 막는다', f.여러곳검사([곳({ 0: 3, 1: 2 })], 상품, 전화)?.[0], '배송지를 2곳 이상 입력해 주세요.');
-  // ⑦ 같은 상품 보내기(same) — 담은 상품이 받는 분 한 명 몫, 배송지마다 그대로
-  eq('⑦ 같은 상품 보내기: 배송지마다 담은 수량 그대로(나눈 수량과 무관)', f.곳의줄(곳({}), 상품, 'same').map((p) => p.order_count), [3, 2]);
-  eq('⑦ 같은 상품 보내기: 수량을 안 나눠도 통과', f.여러곳검사([곳({}), 곳({})], 상품, 전화, 'same'), null);
-  eq('⑦ 같은 상품 보내기도 받는 분·주소는 본다', f.여러곳검사([곳({}), 곳({}, { receiver: '' })], 상품, 전화, 'same')?.[0], '{{n}}번째 배송지의 받는 분을 입력해 주세요.');
+  const 개수들 = (곳들) => 곳들.map((x) => f.합친줄([x], 상품).map((p) => p.order_count));
+  eq('⑤ 처음 켜면 두 배송지 모두 한 곳당 수량을 따른다(따로 정한 수량 없음)', f.처음곳들({}).map((x) => x.수량), [null, null]);
+  eq('⑤ 따르는 배송지의 줄 = 위 상품 목록 수량', 개수들(f.처음곳들({})), [[3, 2], [3, 2]]);
+  eq('⑤ 새 배송지(빈곳)도 한 곳당 수량을 따른다', f.따로정함(f.빈곳()), false);
+  eq('⑤ 결제 수량 = 한 곳당 × 곳 수', f.합친줄([곳(), 곳()], 상품).map((p) => p.order_count), [6, 4]);
+  eq('⑤ 수량 요약(한 곳당·곳 수·모두·따로 정한 곳)', f.수량요약([곳(), 곳(), 곳()], 상품), { 한곳: 5, 곳수: 3, 모두: 15, 따로: 0 });
+  eq('⑤ 「이 곳만 수량 다르게」는 한 곳당 수량에서 시작하고, 닫으면 다시 따른다',
+    [f.따로정하기([곳(), 곳()], 상품, 1, true).map((x) => x.수량 ?? '따름'), f.따로정하기([곳(), 곳({ 0: 1, 1: 0 })], 상품, 1, false).map((x) => x.수량 ?? '따름')],
+    [['따름', { 0: 3, 1: 2 }], ['따름', '따름']]);
+  eq('⑤ 수량 정하기는 그 배송지만 바꾼다', f.곳수량정하기([곳({ 0: 3, 1: 2 }), 곳({ 0: 3, 1: 2 })], 1, 0, 5).map((x) => x.수량), [{ 0: 3, 1: 2 }, { 0: 5, 1: 2 }]);
+  eq('⑤ 숫자 칸: 숫자만, 0~999', [f.곳수량정하기([곳({})], 0, 0, '12a')[0].수량[0], f.곳수량정하기([곳({})], 0, 0, '5000')[0].수량[0], f.곳수량정하기([곳({})], 0, 0, '')[0].수량[0]], [12, 999, 0]);
+  eq('⑤ 따르는 곳 + 따로 정한 곳이 섞이면 합', [f.합친줄([곳(), 곳({ 0: 1, 1: 0 })], 상품).map((p) => p.order_count), f.수량요약([곳(), 곳({ 0: 1, 1: 0 })], 상품)], [[4, 2], { 한곳: 5, 곳수: 2, 모두: 6, 따로: 1 }]);
+  eq('⑤ 따로 정한 곳의 0 개 줄은 그 배송지 주문에서 빠진다', f.곳의줄(곳({ 0: 2, 1: 0 }), 상품).map((p) => p.order_count), [2]);
+  eq('⑤ 1개만 담아도 두 곳에 1개씩(한 곳당 1개 × 2곳)', [f.여러곳검사([곳(), 곳()], [{ id: 1, product_name: 'A', order_count: 1 }], 전화), f.합친줄([곳(), 곳()], [{ id: 1, product_name: 'A', order_count: 1 }])[0].order_count], [null, 2]);
+  eq('⑤ 추가상품만 간 배송지는 막는다', f.여러곳검사([곳(), 곳({ 0: 0, 1: 1 })], 상품, 전화)?.[0], '{{n}}번째 배송지: 추가상품은 본상품과 같은 곳으로 보내 주세요.');
+  eq('⑤ 연락처가 틀리면 막는다', f.여러곳검사([곳(), 곳(undefined, { addr_phone: '12' })], 상품, 전화)?.[0], '{{n}}번째 배송지의 연락처를 정확히 입력해 주세요.');
+  eq('⑤ 한 곳만이면 막는다', f.여러곳검사([곳()], 상품, 전화)?.[0], '배송지를 2곳 이상 입력해 주세요.');
+  eq('⑯ 검사가 문제 자리를 알려 준다(받는 분·연락처·주소·보낼 상품)', [
+    f.여러곳검사([곳(), 곳(undefined, { receiver: '' })], 상품, 전화)?.[2],
+    f.여러곳검사([곳(), 곳(undefined, { addr_phone: '12' })], 상품, 전화)?.[2],
+    f.여러곳검사([곳(undefined, { zonecode: '' }), 곳()], 상품, 전화)?.[2],
+    f.여러곳검사([곳(), 곳({ 0: 0, 1: 0 })], 상품, 전화)?.[2],
+  ], [{ 곳: 1, 칸: 'receiver' }, { 곳: 1, 칸: 'addr_phone' }, { 곳: 0, 칸: 'addr' }, { 곳: 1, 칸: 'items' }]);
 }
 // 11/23 사장님 — 「똑같이 나누기」 단추 뺌(상품이 여러 종류면 남는 개수가 늘 1번으로 가 빈 배송지·추가상품만 가는 배송지가 생겼다)
 t('⑮ 「똑같이 나누기」 단추·함수·사전 문구가 없다', !/똑같이나누기|똑같이 나누기'/.test(주석뺌(편집))
   && ['ko', 'en', 'ja', 'cn', 'es'].every((l) => !앞(`src/locales/langs/${l}.js`).includes('"똑같이 나누기":')));
-// 11/23 나눠보내기 수량 검토 — 「+」가 배송지 1 에서 옮겨 오고 「−」는 배송지 1 로 돌려놓는다, 지운 배송지 몫은 1번으로, 결제 때 문제 자리로 화면 이동
-{
-  const 뽑기2 = (name) => { const i = 편집.indexOf(`export const ${name} = `); const r = 편집.slice(i); const m = r.slice(1).match(/\n(?:export )?const |\nexport default/); return r.slice(0, m ? m.index + 1 : r.length).replace(/^export /, ''); };
-  const g = new Function('isAddonLine', 'calcOrderTotals', [뽑기2('최대곳'), 뽑기2('곳의줄'), 뽑기2('남은수량'), 뽑기2('여러곳검사'), 뽑기2('수량옮기기'), 뽑기2('더담기가능'), 뽑기2('배송지빼기')].join('\n')
-    + '\nreturn { 남은수량, 여러곳검사, 수량옮기기, 더담기가능, 배송지빼기 };')((p) => Number(p?.addon_line) === 1, () => ({}));
-  const P = [{ id: 1, product_name: 'A', order_count: 4 }, { id: 2, product_name: 'B', order_count: 2 }];
-  const 줄 = (곳들) => 곳들.map((x) => P.map((_, i) => Number(x.수량?.[i]) || 0));
-  let 곳들 = [{ 수량: { 0: 4, 1: 2 } }, { 수량: {} }, { 수량: {} }];
-  eq('⑯ 처음(전부 배송지 1): 다른 배송지 「+」는 눌린다, 배송지 1 「+」는 막힌다', [g.더담기가능(곳들, P, 1, 0), g.더담기가능(곳들, P, 0, 0)], [true, false]);
-  곳들 = g.수량옮기기(곳들, P, 1, 0, 1);
-  eq('⑯ 배송지 2 「+」 → 배송지 1 에서 하나 옮겨 온다(안 나눈 수량 안 생김)', [줄(곳들), g.남은수량(곳들, P)], [[[3, 2], [1, 0], [0, 0]], [0, 0]]);
-  곳들 = g.수량옮기기(곳들, P, 2, 0, '9');
-  eq('⑯ 숫자를 많이 적으면 옮길 수 있는 만큼만(배송지 1 이 0 이 될 때까지)', 줄(곳들), [[0, 2], [1, 0], [3, 0]]);
-  곳들 = g.수량옮기기(곳들, P, 1, 0, 0);
-  eq('⑯ 배송지 2 를 0 으로 → 배송지 1 로 돌아간다', [줄(곳들), g.남은수량(곳들, P)], [[[1, 2], [0, 0], [3, 0]], [0, 0]]);
-  곳들 = g.수량옮기기(곳들, P, 0, 1, 1);
-  eq('⑯ 배송지 1 에서 줄이면 안 나눈 수량으로 남는다(노란 안내)', g.남은수량(곳들, P), [0, 1]);
-  곳들 = g.수량옮기기(곳들, P, 2, 1, 1);
-  eq('⑯ 다른 배송지 「+」는 안 나눈 수량부터 가져간다(배송지 1 은 그대로)', [줄(곳들), g.남은수량(곳들, P)], [[[1, 1], [0, 0], [3, 1]], [0, 0]]);
-  eq('⑯ 배송지를 지우면 그 몫은 배송지 1 로', 줄(g.배송지빼기(곳들, P, 2)), [[4, 2], [0, 0]]);
-  const 사람 = (수량, 덧) => ({ receiver: '김', addr_phone: '010-1234-5678', zonecode: '06000', addr: '서울', 수량, ...덧 });
-  const 전화 = (v) => /^010-?\d{4}-?\d{4}$/.test(String(v ?? ''));
-  eq('⑯ 검사가 문제 자리를 알려 준다(남은 수량)', g.여러곳검사([사람({ 0: 3, 1: 2 }), 사람({})], P, 전화)?.[2], { 남음: true });
-  eq('⑯ 검사가 문제 자리를 알려 준다(받는 분·연락처·주소·보낼 상품)', [
-    g.여러곳검사([사람({ 0: 2, 1: 1 }), 사람({ 0: 2, 1: 1 }, { receiver: '' })], P, 전화)?.[2],
-    g.여러곳검사([사람({ 0: 2, 1: 1 }), 사람({ 0: 2, 1: 1 }, { addr_phone: '12' })], P, 전화)?.[2],
-    g.여러곳검사([사람({ 0: 2, 1: 1 }, { zonecode: '' }), 사람({ 0: 2, 1: 1 })], P, 전화)?.[2],
-    g.여러곳검사([사람({ 0: 4, 1: 2 }), 사람({})], P, 전화)?.[2],
-  ], [{ 곳: 1, 칸: 'receiver' }, { 곳: 1, 칸: 'addr_phone' }, { 곳: 0, 칸: 'addr' }, { 곳: 1, 칸: 'items' }]);
-  t('⑯ 화면: 「+」는 더담기가능으로, 지우기는 배송지빼기로, 칸마다 자리 id', /disabled=\{!더담기가능\(곳들, products, k, i\)\}/.test(편집) && /onClick=\{\(\) => 지우기\(k\)\}/.test(편집)
-    && ['multi-dest-${k}', 'multi-receiver-${k}', 'multi-addr_phone-${k}', 'multi-addr-${k}', 'multi-items-${k}'].every((id) => 편집.includes('id={`' + id + '`}')) && /id="multi-split-remain"/.test(편집));
-  t('⑯ 주문서: 검사에 걸리면 그 자리로(펴고 화면 이동·커서)', /if \(문제\) \{ toast\.error\(translate\(문제\[0\], 문제\[1\]\)\); 여러곳문제보이기\(문제\[2\]\); return false; \}/.test(주문서)
-    && /const 여러곳문제보이기 = \(자리\) => \{/.test(주문서) && /여러곳문제보이기\(\{ 곳: 막힌곳, 칸: 'addr' \}\)/.test(주문서));
-  const 설명 = '처음엔 모두 배송지 1에 담겨 있습니다. 다른 배송지에서 +를 누르면 배송지 1에서 하나씩 옮겨 오고, −를 누르면 배송지 1로 돌아갑니다.';
-  t('⑯ 나눠보내기 설명 한 줄이 화면·5개 언어 사전에', 편집.includes(`translate('${설명}')`) && ['ko', 'en', 'ja', 'cn', 'es'].every((l) => 앞(`src/locales/langs/${l}.js`).includes(`"${설명}":`)));
-}
-t('⑮ 나눠 보내기의 남은 수량 안내는 그대로',/남음\.some\(\(n\) => n !== 0\) && \(/.test(편집) && /아직 배송지에 나누지 않았습니다/.test(편집));
-t('⑦ 보내는 방식 기본은 같은 상품 보내기, 요약 금액·개수는 배송지 수만큼 곱한다', /const \[보내는방식, set보내는방식\] = useState\('same'\);/.test(주문서)
-  && /const 곱 = 여러곳 && 보내는방식 === 'same' \? Math\.max\(1, 곳들\.length\) : 1;/.test(주문서));
-t('⑦ 결제에 배송지마다 보낼 줄을 넘긴다', /곳들\.map\(\(곳\) => \(\{ \.\.\.곳, 줄: 곳의줄\(곳, products, 보내는방식\) \}\)\)/.test(주문서) && /Array\.isArray\(곳\?\.줄\) \? 곳\.줄\.map/.test(util));
+t('⑯ 화면: 칸마다 자리 id, 지우기는 그 배송지만(수량을 옮기지 않는다)', /onClick=\{\(\) => 지우기\(k\)\}/.test(편집) && /const 지우기 = \(k\) => set곳들\(곳들\.filter\(\(_, j\) => j !== k\)\);/.test(편집)
+  && ['multi-dest-${k}', 'multi-receiver-${k}', 'multi-addr_phone-${k}', 'multi-addr-${k}', 'multi-items-${k}'].every((id) => 편집.includes('id={`' + id + '`}')) && !/multi-split-remain/.test(편집 + 주문서));
+t('⑯ 주문서: 검사에 걸리면 그 자리로(펴고 화면 이동·커서)', /if \(문제\) \{ toast\.error\(translate\(문제\[0\], 문제\[1\]\)\); 여러곳문제보이기\(문제\[2\]\); return false; \}/.test(주문서)
+  && /const 여러곳문제보이기 = \(자리\) => \{/.test(주문서) && /여러곳문제보이기\(\{ 곳: 막힌곳, 칸: 'addr' \}\)/.test(주문서));
+// 11/27 사장님 — 「나눠보내기 / 묶어보내기」를 먼저 고르게 하던 것을 없앴다(이름이 오해를 사고, 1개면 나눠보내기가 꺼졌다)
+t('⑦ 방식 고르기가 없다(단추·상태·곱하기·1개 막힘 없음)', !/ToggleButton|나눔가능|set방식/.test(편집) && !/set보내는방식|\[보내는방식|const 곱 =/.test(주문서) && !/방식/.test(주석뺌(편집)));
+t('⑦ 배송지 칸: 보통은 한 곳당 수량대로 한 줄 + 「이 곳만 수량 다르게」, 열면 수량 칸(빈 배송지는 안내)·되돌리기', /\{!따로정함\(곳\) \? \(/.test(편집)
+  && /onClick=\{\(\) => 따로\(k, true\)\}>\{translate\('이 곳만 수량 다르게'\)\}/.test(편집) && /onClick=\{\(\) => 따로\(k, false\)\}>\{translate\('한 곳당 수량으로 되돌리기'\)\}/.test(편집)
+  && /\n\s*<Box id=\{`multi-items-\$\{k\}`\}/.test(편집) && /<Stack id=\{`multi-items-\$\{k\}`\}/.test(편집) && /\{!개수 && \(/.test(편집)
+  && /translate\('이 배송지에 보낼 상품의 수량을 정해 주세요\.'\)/.test(편집));
+t('⑦ 합계 한 줄: 아무 곳도 따로 안 정했으면 곱하기(N개씩 × M곳), 아니면 모두 합친 개수', /const 합계글 = 요약\.따로 === 0\s*\? translate\('\{\{each\}\}개씩 × \{\{n\}\}곳 = 상품 \{\{count\}\}개 · 결제금액 \{\{amount\}\}'/.test(편집)
+  && /: translate\('모두 합쳐 상품 \{\{count\}\}개 · 배송지 \{\{n\}\}곳 · 결제금액 \{\{amount\}\}'/.test(편집) && /\{합계글\.split\(' · '\)\.map\(/.test(편집));
+t('⑦ 결제에 배송지마다 보낼 줄을 넘긴다', /곳들\.map\(\(곳\) => \(\{ \.\.\.곳, 줄: 곳의줄\(곳, products\) \}\)\)/.test(주문서) && /Array\.isArray\(곳\?\.줄\) \? 곳\.줄\.map/.test(util));
 t('⑦ 회원은 주소록에서 고른다, 다 쓴 배송지는 접는다, 배송비 규칙을 몰 금액으로 적는다', /addressList=\{addressList\}/.test(주문서) && /set주소록대상\(k\)/.test(편집)
   && /if \(곳\.접음 && 곳완성\(곳, isValidPhone\)\)/.test(편집) && /배송비는 배송지마다 \{\{fee\}\}이고, 한 곳에 \{\{min\}\} 이상 보내면 그 곳은 무료입니다\./.test(편집));
 t('⑦ 결제 후: 완료 화면에 「배송지 N곳」, 비회원 조회는 목록부터, 주문 상태에 받는 분', /sessionStorage\.setItem\('multiShipOrder'/.test(util)
@@ -195,7 +188,7 @@ t('⑧ 결제실패/미완료는 묶음을 첫 주문 한 줄로 접고 「몇 �
   t('⑬ 처음 켤 때·빈 배송지는 접음이 없다', !/접음/.test(편집.slice(편집.indexOf('const 빈곳 ='), 편집.indexOf('// 배송지 한 곳의 주문 줄'))));
   t('⑬ 「입력 완료」가 그 배송지를 접는다', /const 접기 = \(k\) => 고치기\(k, \{ 접음: true \}\);/.test(편집) && /onClick=\{\(\) => 접기\(k\)\}>\{translate\('입력 완료'\)\}/.test(편집));
   t('⑬ 「수정」이 그 배송지를 편다', /const 펴기 = \(k\) => 고치기\(k, \{ 접음: false \}\);/.test(편집) && /onClick=\{\(\) => 펴기\(k\)\}>\{translate\('수정'\)\}/.test(편집));
-  t('⑬ 「배송지 추가」는 다 쓴 곳만 접고 새 곳을 한 번에 더한다', /set곳들\(\[\.\.\.곳들\.map\(\(곳\) => \(곳완성\(곳, isValidPhone\) \? \{ \.\.\.곳, 접음: true \} : 곳\)\), 빈곳\(\)\]\);/.test(편집));
+  t('⑬ 「배송지 추가」는 다 쓴 곳만 접고 새 곳(한 곳당 수량을 따른다)을 한 번에 더한다', /set곳들\(\[\.\.\.곳들\.map\(\(곳\) => \(곳완성\(곳, isValidPhone\) \? \{ \.\.\.곳, 접음: true \} : 곳\)\), 빈곳\(\)\]\);/.test(편집));
   t('⑬ 옛 「펼친」·「접힘」 상태가 남지 않았다', !/set펼친|\[펼친,|set접힘|접힘\.has/.test(편집));
   t('⑬ 결제 때 서버로 보내는 배송지에 접음은 없다(필요한 칸만 골라 보낸다)', /destinations\.push\(\{\s*\n\s*receiver: 곳\.receiver, addr_phone: 곳\.addr_phone, zonecode: 곳\.zonecode, addr: 곳\.addr,/.test(util));
   // 우편번호 검색이 끝나면: 앞 주소의 상세주소를 비우고 상세주소 칸으로 커서(한 곳·여러 곳·주소록 창)
@@ -207,12 +200,21 @@ t('⑧ 결제실패/미완료는 묶음을 첫 주문 한 줄로 접고 「몇 �
   t('⑬ 주소록 창도 주소를 고르면 상세주소 칸에 커서', /set상세먼저\(true\);/.test(주소록창) && /autoFocus=\{!상세먼저\}/.test(주소록창) && /autoFocus=\{상세먼저\}/.test(주소록창));
 }
 
-// 11/23 포스몰 — 1개만 담고 배송지 2곳이면 요약이 「2개」라 나눠보내기가 왜 막혔는지 몰랐다 · 고르지 않은 단추가 막힌 단추처럼 보였다
+// 11/27 — 옛 방식(나눠보내기·묶어보내기)의 안내 문구는 화면·사전에서 뺐다. 11/28 한 곳당 수량 문구가 화면과 5개 언어 사전에 있다
 {
-  t('⑭ 막혔을 때 담은 수량 기준과 푸는 방법을 적는다(옛 문구 없음)', /담은 수량이 1개라 나눠 보낼 수 없습니다\. 위 상품 목록에서 수량을 2개 이상으로 늘리면 쓸 수 있습니다\./.test(편집) && !/2개 이상 담았을 때 쓸 수 있습니다/.test(편집));
-  t('⑭ 새 문구가 5개 언어 사전에 있고 옛 문구는 없다', ['ko', 'en', 'ja', 'cn', 'es'].map((l) => 앞(`src/locales/langs/${l}.js`)).every((d) => d.includes('"담은 수량이 1개라 나눠 보낼 수 없습니다. 위 상품 목록에서 수량을 2개 이상으로 늘리면 쓸 수 있습니다.":') && !d.includes('"2개 이상 담았을 때 쓸 수 있습니다.":')));
-  t('⑭ 고르지 않은 단추는 진한 글자, 고른 단추는 진한 테두리, 막힌 단추는 점선', /'& \.MuiToggleButtonGroup-grouped:not\(\.Mui-selected\):not\(\.Mui-disabled\)': \{ color: 'text\.primary' \}/.test(편집)
-    && /'& \.MuiToggleButtonGroup-grouped\.Mui-selected': \{ borderColor:/.test(편집) && /'& \.MuiToggleButtonGroup-grouped\.Mui-disabled': \{ borderStyle: 'dashed' \}/.test(편집));
+  const 사전들 = ['ko', 'en', 'ja', 'cn', 'es'].map((l) => 앞(`src/locales/langs/${l}.js`));
+  t('⑭ 옛 방식 안내 문구가 화면·사전에 없다', ![주석뺌(편집), 주석뺌(주문서), ...사전들].some((x) => /담은 수량이 1개라|2개 이상 담았을 때|아직 배송지에 나누지|주문 수량보다 많이 나눴|배송지 1에 담겨|받는 분마다 똑같이 보냅니다|배송지에 나눠 보냅니다|처음으로 되돌렸습니다|배송지 1과 같은 수량으로 시작|담은 수량으로 다시 맞췄습니다|위 수량은 배송지별 수량을 더한 값/.test(x)));
+  const 새문구 = ['위 상품 목록의 한 곳당 수량만큼 배송지마다 보냅니다. 수량을 다르게 보낼 곳은 그 배송지에서 「이 곳만 수량 다르게」를 누르세요.',
+    '이 곳만 수량 다르게', '한 곳당 수량으로 되돌리기', '한 곳당 수량대로 보냅니다 (상품 {{n}}개)', '{{each}}개씩 × {{n}}곳 = 상품 {{count}}개 · 결제금액 {{amount}}',
+    '상품이 바뀌어 수량을 다르게 정한 배송지를 한 곳당 수량으로 되돌렸습니다. 확인해 주세요.', '여러 곳으로 배송: 한 곳당 {{each}}개씩 × 배송지 {{n}}곳 = 상품 {{count}}개',
+    '여러 곳으로 배송: 위 수량은 한 곳당 수량이고, 수량을 다르게 정한 배송지를 더해 모두 상품 {{count}}개입니다.',
+    '모두 합쳐 상품 {{count}}개 · 배송지 {{n}}곳 · 결제금액 {{amount}}', '이 배송지에 보낼 상품의 수량을 정해 주세요.'];
+  t('⑭ 한 곳당 수량 문구가 화면과 5개 언어 사전에', 새문구.every((k) => (편집 + 주문서).includes(`translate('${k}'`) && 사전들.every((d) => d.includes(`"${k}":`)))
+    && ['한 곳당 수량', '한 곳당 금액'].every((k) => 사전들.every((d) => d.includes(`"${k}":`))));
+  // 폰에서 결제금액을 둘째 줄로 내리려고 「 · 」로 자른다 — 합계 줄은 모든 언어에서 「 · 」가 결제금액 앞에 꼭 있다
+  const 번역 = (d, k) => { const i = d.indexOf(`  ${JSON.stringify(k)}: `); if (i < 0) return null; const 줄 = d.slice(i, d.indexOf('\n', i)).trim().replace(/,$/, ''); return JSON.parse(`{${줄}}`)[k]; };
+  t('⑭ 합계 줄 번역마다 「 · 」 자리가 있다', 사전들.every((d) => ['{{each}}개씩 × {{n}}곳 = 상품 {{count}}개 · 결제금액 {{amount}}', '모두 합쳐 상품 {{count}}개 · 배송지 {{n}}곳 · 결제금액 {{amount}}']
+    .every((k) => (번역(d, k) ?? '').includes(' · '))));
 }
 
 // 11/20 저녁 — 이름은 「여러 곳으로 배송」(11/21 선물 등 뺌), 작은 체크칸 대신 꽉 찬 두 단추, 1개만 담으면 나눠 보내기 막기
@@ -222,24 +224,16 @@ t('⑨ 한 곳/여러 곳은 꽉 찬 두 단추(작은 체크칸 아님)', /<Tog
 t('⑨ 꺼져 있을 때 무엇을 할 수 있는지 한 줄 안내', /\{!여러곳 && \(/.test(고르기) && /최대 \{\{n\}\}곳까지 보낼 수 있습니다/.test(고르기));
 t('⑨ 켤 때 하던 일(배송지 준비·국내·포인트 0·포스페이 아닌 결제수단 해제)은 그대로', /set곳들\(처음곳들\(isKR \? payData : /.test(고르기) && /setAddrMode\('KR'\)/.test(고르기)
   && /use_point: 0/.test(고르기) && /buyType != 'auth_forspay'/.test(고르기));
-t('⑨ 1개만 담으면 나눠 보내기를 못 누르고, 나눠 보내기 중 1개가 되면 같은 상품 보내기로', /const 나눔가능 = 담은개수 >= 2;/.test(편집)
-  && /<ToggleButton value="split" disabled=\{!나눔가능\}>/.test(편집) && /if \(!나눔가능 && 방식 === 'split'\) set방식\('same'\)/.test(편집));
-t('⑨ 단추 순서는 나눠 보내기 먼저, 기본 선택은 같은 상품 보내기(11/21)', 편집.indexOf('<ToggleButton value="split"') > 0 && 편집.indexOf('<ToggleButton value="split"') < 편집.indexOf('<ToggleButton value="same"')
-  && /const \[보내는방식, set보내는방식\] = useState\('same'\);/.test(주문서));
 t('⑨ 옛 이름 「여러 곳으로 보내기」가 남지 않는다', ![주문서, 편집, 설정, pay].some((x) => /여러 곳으로 보내기/.test(x)));
 
-// 11/21 팀장 통화 — 이름 「여러 곳으로 배송」(선물 등 뺌), 단추 「주문 상품 나눠보내기 / 주문 상품 묶어보내기」
+// 11/21 팀장 통화 — 이름 「여러 곳으로 배송」(선물 등 뺌). 11/27 나눠보내기·묶어보내기 단추는 없앴다
 {
   const 사전들 = ['ko', 'en', 'ja', 'cn', 'es'].map((l) => 앞(`src/locales/langs/${l}.js`));
   const 가이드 = 앞('src/components/manager/guideContent.js');
-  t('⑪ 단추 이름은 주문 상품 나눠보내기 · 주문 상품 묶어보내기',
-    /<ToggleButton value="split" disabled=\{!나눔가능\}>\{translate\('주문 상품 나눠보내기'\)\}/.test(편집) && /<ToggleButton value="same">\{translate\('주문 상품 묶어보내기'\)\}/.test(편집)
-    && /translate\('주문 상품 나눠보내기'\)\}: \{translate\('담은 수량이 1개라 나눠 보낼 수 없습니다\. 위 상품 목록에서 수량을 2개 이상으로 늘리면 쓸 수 있습니다\.'\)/.test(편집));
   t('⑪ 「선물 등」·선물 상자 아이콘·옛 단추 이름이 화면·사전·가이드에 남지 않는다',
-    ![주석뺌(주문서), 주석뺌(편집), 가이드, ...사전들].some((x) => /선물 등|담은 수량 나눠 보내기|모두 같은 상품 보내기/.test(x)) && !/eva:gift/.test(주석뺌(주문서)));
-  t('⑪ 새 이름 3개가 5개 언어 사전에 모두 있다',
-    사전들.every((x) => ['주문 상품 나눠보내기', '주문 상품 묶어보내기', '여러 곳으로 배송'].every((k) => x.includes(`  "${k}": "`))));
-  t('⑪ 가이드도 새 단추 이름으로 설명한다', /「주문 상품 나눠보내기」로 주문 수량을 배송지에 나눠 보내거나, 「주문 상품 묶어보내기」로/.test(가이드));
+    ![주석뺌(주문서), 주석뺌(편집), 가이드, ...사전들].some((x) => /선물 등|담은 수량 나눠 보내기|모두 같은 상품 보내기|주문 상품 나눠보내기|주문 상품 묶어보내기/.test(x)) && !/eva:gift/.test(주석뺌(주문서)));
+  t('⑪ 「여러 곳으로 배송」이 5개 언어 사전에 있다', 사전들.every((x) => x.includes('  "여러 곳으로 배송": "')));
+  t('⑪ 가이드는 한 곳당 수량과 「이 곳만 수량 다르게」를 설명한다', /손님은 위 상품 목록에서 한 곳당 수량을 정하고, 배송지마다 그 수량이 갑니다\. 수량을 다르게 보낼 배송지는 그 배송지에서 「이 곳만 수량 다르게」를 눌러 따로 정합니다\./.test(가이드));
 }
 
 // 11/21 포스몰 실주문 — 둘째 배송지(G-2) 부분취소가 포스페이 「1000 Not found」로 막혔다.
@@ -257,7 +251,7 @@ t('⑨ 옛 이름 「여러 곳으로 보내기」가 남지 않는다', ![주�
 {
   const 처음 = 편집.slice(편집.indexOf('export const 처음곳들'), 편집.indexOf('export const 곳의줄'));
   t('⑫ 해외 배송지를 고른 채 켜면 주소는 옮기지 않는다(받는 분·연락처만) — 여러 곳 배송은 국내만',
-    /set곳들\(처음곳들\(isKR \? payData : \{ receiver: payData\?\.receiver, addr_phone: payData\?\.addr_phone \}, products\)\)/.test(고르기)
+    /set곳들\(처음곳들\(isKR \? payData : \{ receiver: payData\?\.receiver, addr_phone: payData\?\.addr_phone \}\)\)/.test(고르기)
     && /addr: payData\?\.addr/.test(처음));
   t('⑫ 끄면 켜기 전 국내/해외로 되돌린다(한 곳 배송 칸 주소와 어긋나지 않게)',
     /const 켜기전주소방식 = useRef\(null\);/.test(주문서) && /켜기전주소방식\.current = addrMode;/.test(고르기)
@@ -268,7 +262,7 @@ t('⑨ 옛 이름 「여러 곳으로 보내기」가 남지 않는다', ![주�
     && ['ko', 'en', 'ja', 'cn', 'es'].every((l) => 앞(`src/locales/langs/${l}.js`).includes('"이 쇼핑몰에서는 여러 곳으로 배송할 수 없습니다."')));
   t('⑫ 편집기 상품명은 화면 언어로(formatLang)',
     /import \{ formatLang \} from 'src\/utils\/format';/.test(편집) && /formatLang\(p, 'product_name', lang\)/.test(편집)
-    && !/줄이름\(p, translate\)/.test(편집) && (편집.match(/줄이름\(p, translate, currentLang\)/g) ?? []).length === 3);
+    && !/줄이름\(p, translate\)/.test(편집) && (편집.match(/줄이름\(p, translate, currentLang\)/g) ?? []).length === 1); // 11/27 남은 수량 경고 두 줄을 없애 배송지 칸 한 곳만
   const 정산시작 = pay.indexOf('async function 묶음정산');
   const 정산 = pay.slice(정산시작, pay.indexOf('if (다됨()) return true;', 정산시작) + 30);
   t('⑫ 묶음 결제도 뒤늦은 웹훅 카드번호로 빈 칸을 채운다(이미 확정된 줄만, 빈 칸만, 다됨 판정 앞에서)',

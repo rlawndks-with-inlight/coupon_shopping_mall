@@ -17,7 +17,7 @@ import EmptyContent from 'src/components/empty-content/EmptyContent';
 import Iconify from 'src/components/iconify/Iconify';
 import { useSettingsContext } from 'src/components/settings';
 import { calcOrderTotals, getCartDataUtil, makePayData, onPayProductsByAuth, onPayProductsByHand, onPayProductsByPayletter, onPayProductsByForspay, onPayProductsByForspayMulti, getOrderFormFields, orderAmountBreakdown, 배송정책 } from 'src/utils/shop-util';
-import MultiShipEditor, { 처음곳들, 곳별금액, 곳의줄, 여러곳검사, 최대곳, 주문수량반영 } from 'src/views/shop/order/MultiShipEditor';
+import MultiShipEditor, { 처음곳들, 곳별금액, 곳의줄, 합친줄, 따로정함, 수량요약, 여러곳검사, 최대곳 } from 'src/views/shop/order/MultiShipEditor';
 import { saveRetryDraft, takeRetryDraft, saveSessionDraft, takeSessionDraft, clearOrderDraft } from 'src/utils/order-draft';
 
 import { findMissingRequired } from 'src/data/order-form-types';
@@ -136,30 +136,24 @@ export default function OrderSheet({ router }) {
   // 여러 곳으로 배송(2026-11-20) — 결제 한 번에 배송지 최대 10곳. 켠 몰·국내·포스페이일 때만.
   const [여러곳, set여러곳] = useState(false);
   const [곳들, set곳들] = useState([]);
-  // 보내는 방식 — same: 담은 상품을 받는 분마다 똑같이(수량이 배송지 수만큼 곱해진다, 기본) / split: 담은 수량을 배송지에 나눈다
-  const [보내는방식, set보내는방식] = useState('same');
   const [우편대상, set우편대상] = useState(null);   // 우편번호 검색이 채울 배송지 번호(null 이면 보통 배송지)
-  // 상품 줄이 바뀌면(줄이 빠지거나 더해짐) 나눠 둔 수량을 처음으로 되돌린다 — 수량은 줄 번호로 기억해서,
-  //   줄이 빠지면 번호가 밀려 다른 상품에 붙는다(합계가 우연히 맞으면 검사도 통과한다). 주소는 그대로 둔다.
-  // 수량만 바뀌면 되돌리지 않고 그 차이를 배송지 1 에서 더하고 뺀다(11/23) — 배송지 1 이 아직 안 옮긴 것을 들고 있는 자리라
-  //   (MultiShipEditor 수량옮기기) 손님이 나눠 둔 다른 배송지는 그대로 남는다. 예전엔 수량 하나 바꿔도 전부 다시 나눠야 했다.
+  // 여러 곳으로 배송의 수량 — 위 상품 목록의 수량이 「한 곳당 수량」이고 배송지마다 그만큼 간다(11/28, MultiShipEditor 주석).
+  // 상품 줄이 바뀌면(줄이 빠지거나 더해짐) 「이 곳만 수량 다르게」로 정한 수량을 풀어 한 곳당 수량으로 되돌린다 —
+  //   따로 정한 수량은 줄 번호로 기억해서, 줄이 빠지면 번호가 밀려 다른 상품에 붙는다. 주소는 그대로 둔다.
   // 줄 모양은 상품·추가상품 여부·고른 옵션 id 로만 본다 — 옵션 객체 통째(JSON)로 보면 서버에서 최신 가격을 다시 받아 올 때
-  //   (runSync) 옵션 정보만 새로 와도 「바뀌었다」고 나눈 수량이 풀렸다.
+  //   (runSync) 옵션 정보만 새로 와도 「바뀌었다」고 정한 수량이 풀렸다.
   const 줄모양 = products.map((p) => `${p?.id}/${p?.addon_line ?? 0}/${(p?.groups ?? []).map((g) => `${g?.id ?? g?.group_name ?? ''}:${(g?.options ?? []).map((o) => o?.id ?? o?.option_name ?? '').join(',')}`).join(';')}`).join('|');
-  const 줄수량 = products.map((p) => Number(p?.order_count) || 0);
   const 지난상품 = useRef(null);
   useEffect(() => {
     const 지난 = 지난상품.current;
-    지난상품.current = { 모양: 줄모양, 수량: 줄수량 };
-    // 처음 불러올 때(빈 목록 → 상품)는 바뀐 것이 아니다 — 되살린 여러 곳 상태(orderDraft)의 나눈 수량을 지키지 않으면 새로고침마다 풀린다
+    지난상품.current = { 모양: 줄모양 };
+    // 처음 불러올 때(빈 목록 → 상품)는 바뀐 것이 아니다 — 되살린 여러 곳 상태(orderDraft)의 수량을 지키지 않으면 새로고침마다 풀린다
     if (!지난 || !지난.모양 || !여러곳) return;
-    if (지난.모양 !== 줄모양) {
-      set곳들((prev) => prev.map((곳, k) => ({ ...곳, 수량: k === 0 ? Object.fromEntries(줄수량.map((n, i) => [i, n])) : {} })));
-      if (보내는방식 === 'split') toast(translate('상품이 바뀌어 배송지별 수량을 처음으로 되돌렸습니다. 다시 나눠 주세요.'));
-      return;
+    if (지난.모양 !== 줄모양 && 곳들.some(따로정함)) {
+      set곳들((prev) => prev.map((곳) => ({ ...곳, 수량: null })));
+      toast(translate('상품이 바뀌어 수량을 다르게 정한 배송지를 한 곳당 수량으로 되돌렸습니다. 확인해 주세요.'));
     }
-    if (줄수량.some((n, i) => n !== 지난.수량[i])) set곳들((prev) => 주문수량반영(prev, 지난.수량, 줄수량));
-  }, [줄모양, 줄수량.join('|'), 여러곳, 보내는방식]);
+  }, [줄모양, 여러곳]);
   // 받는 사람이 주문자와 같은 경우가 대부분이다. 로그인한 손님에게 이름·연락처를 다시
   // 치게 하지 않는다 — 기본으로 켜 두고, 다른 사람에게 보낼 때만 끄면 된다.
   // (비회원은 주문자 정보를 이 화면에서 직접 입력하므로 기본 꺼짐 — 아직 채울 값이 없다)
@@ -253,8 +247,13 @@ export default function OrderSheet({ router }) {
       if (typeof s.sameAsBuyer === 'boolean') setSameAsBuyer(s.sameAsBuyer);
       if (s.selectedAddrId !== undefined && s.selectedAddrId !== null) setSelectedAddrId(s.selectedAddrId);
       // 여러 곳으로 배송 — 배송지 10곳을 다시 쓰게 하지 않는다(결제 실패·취소 뒤 「다시 결제하기」, 새로고침).
-      //   나눠 둔 수량이 지금 상품과 안 맞으면 결제 전 검사가 알려 준다.
-      if (s.여러곳 === true && Array.isArray(s.곳들) && s.곳들.length >= 2) { set여러곳(true); set곳들(s.곳들); set보내는방식(s.보내는방식 === 'split' ? 'split' : 'same'); }
+      //   11/28 전 초안: 보내는방식 same(곳마다 담은 그대로)은 모두 한 곳당 수량을 따르게, split(나눠 둔 수량)은
+      //   배송지마다 따로 정한 수량으로 되살린다 — 담은 수량이 그 합이라 위 목록 숫자는 한 곳당 몫이 아니지만 금액은 맞다.
+      if (s.여러곳 === true && Array.isArray(s.곳들) && s.곳들.length >= 2) {
+        set여러곳(true);
+        const 따로둔 = s.수량방식 === 'base' || s.보내는방식 === 'split';
+        set곳들(s.곳들.map((곳) => ({ ...곳, 수량: 따로둔 && 곳?.수량 && typeof 곳.수량 === 'object' ? 곳.수량 : null })));
+      }
     }
     set보관준비(true);
   }, []);
@@ -262,8 +261,8 @@ export default function OrderSheet({ router }) {
   // 새로고침용으로 쓰는 동안 계속 담는다(꺼내는 건 위 조건일 때만).
   useEffect(() => {
     if (!보관준비) return;
-    saveSessionDraft(payData, { addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 보내는방식 }, window.location.pathname + window.location.search);
-  }, [보관준비, payData, addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 보내는방식]);
+    saveSessionDraft(payData, { addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 수량방식: 'base' }, window.location.pathname + window.location.search);
+  }, [보관준비, payData, addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들]);
 
   // ── 다른 화면으로 나갈 때 확인 ──────────────────────────────────────────
   // 가맹점 기준: 뒤로 가기·다른 화면 이동이면 "기존 정보가 사라집니다 …" 를 묻는다. 새로고침은 묻지 않는다(남으니까).
@@ -541,14 +540,14 @@ export default function OrderSheet({ router }) {
 
   // 여러 곳으로 배송 검사에 걸리면 그 자리로 화면을 옮긴다(11/23).
   //   결제수단은 맨 아래라 토스트만으로는 위쪽 어느 배송지가 문제인지 찾아 올라가야 했다.
-  //   접혀 있으면 펴고, 문제 칸(받는 사람·연락처·우편번호 검색·보낼 상품)에 커서를 둔다. 남은 수량이면 노란 안내로.
+  //   접혀 있으면 펴고, 문제 칸(받는 사람·연락처·우편번호 검색·보낼 상품)에 커서를 둔다.
   const 여러곳문제보이기 = (자리) => {
     if (!자리) return;
     if (자리.곳 !== undefined) set곳들((prev) => prev.map((곳, i) => (i === 자리.곳 && 곳.접음 ? { ...곳, 접음: false } : 곳)));
     setTimeout(() => {
-      const 상자 = document.getElementById(자리.남음 ? 'multi-split-remain' : `multi-dest-${자리.곳}`);
+      const 상자 = document.getElementById(`multi-dest-${자리.곳}`);
       상자?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      const 칸 = 자리.남음 || !자리.칸 || 자리.칸 === 'items' ? null : document.getElementById(`multi-${자리.칸}-${자리.곳}`);
+      const 칸 = !자리.칸 || 자리.칸 === 'items' ? null : document.getElementById(`multi-${자리.칸}-${자리.곳}`);
       칸?.focus?.({ preventScroll: true });
     }, 120);
   };
@@ -685,9 +684,9 @@ export default function OrderSheet({ router }) {
     }
     if (여러곳) {
       // 여러 곳으로 배송 — 배송지·수량 나누기·추가상품·배송 안 함 지역(서버 여러곳주문도 같은 것을 본다)
-      const 문제 = 여러곳검사(곳들, products, isValidPhoneNumber, 보내는방식);
+      const 문제 = 여러곳검사(곳들, products, isValidPhoneNumber);
       if (문제) { toast.error(translate(문제[0], 문제[1])); 여러곳문제보이기(문제[2]); return false; }
-      const 막힌곳 = 곳별금액(곳들, products, 보내는방식).findIndex((t) => t.island?.blocked);
+      const 막힌곳 = 곳별금액(곳들, products).findIndex((t) => t.island?.blocked);
       if (막힌곳 >= 0) { toast.error(translate('{{n}}번째 배송지: 이 쇼핑몰은 그 지역으로 배송하지 않습니다.', { n: 막힌곳 + 1 })); 여러곳문제보이기({ 곳: 막힌곳, 칸: 'addr' }); return false; }
       if (parseFloat(payData.use_point || 0) > 0) { toast.error(translate('여러 곳으로 배송할 때는 포인트를 사용할 수 없습니다.')); return false; }
     }
@@ -851,14 +850,14 @@ export default function OrderSheet({ router }) {
     const started_at = Date.now();
     // 결제창에서 실패·취소되면 결과 화면 「다시 결제하기」가 이 값으로 주문서를 채운다.
     // 주문번호는 주문이 만들어진 뒤 shop-util 이 단다(stampRetryDraft).
-    saveRetryDraft(payData, { addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 보내는방식 }, isBuyNow());
+    saveRetryDraft(payData, { addrMode, directMode, sameAsBuyer, selectedAddrId, 여러곳, 곳들, 수량방식: 'base' }, isBuyNow());
     try {
       let result = false;
       if (여러곳) {
         // 여러 곳으로 배송은 포스페이로만(서버도 막는다)
         if (buyType != 'auth_forspay') { toast.error(translate('여러 곳으로 배송은 이 결제수단으로 할 수 없습니다.')); return; }
         // 배송지마다 보낼 줄을 여기서 정해 넘긴다(같은 상품 보내기면 담은 상품 그대로, 나눠 보내기면 나눈 수량)
-        result = await onPayProductsByForspayMulti(products.map((p) => ({ ...p })), payData, 곳들.map((곳) => ({ ...곳, 줄: 곳의줄(곳, products, 보내는방식) })));
+        result = await onPayProductsByForspayMulti(products.map((p) => ({ ...p })), payData, 곳들.map((곳) => ({ ...곳, 줄: 곳의줄(곳, products) })));
       } else if (buyType == 'auth_forspay') {
         result = await onPayProductsByForspay(products.map((p) => ({ ...p })), payData);
       } else if (buyType == 'card_payletter') {
@@ -917,7 +916,7 @@ export default function OrderSheet({ router }) {
   // 배송비 정책을 켠 브랜드에서 고객이 본 금액과 결제되는 금액이 어긋났다.
   // 배송지(payData)를 넘겨 제주·도서산간 추가배송비까지 계산한다(2026-11-12) — makePayData·서버와 같은 규칙.
   // 여러 곳으로 배송이면 배송지마다 계산한 값을 합친다(배송비·무료배송·제주 추가비가 배송지별).
-  const 곳금액 = 여러곳 ? 곳별금액(곳들, products, 보내는방식) : null;
+  const 곳금액 = 여러곳 ? 곳별금액(곳들, products) : null;
   const orderTotals = 여러곳
     ? 곳금액.reduce((합, t) => ({
         ...합,
@@ -932,9 +931,9 @@ export default function OrderSheet({ router }) {
   // 각자 계산하면 언젠가 서로 다른 금액을 보여 준다.
   // 상품 목록(상품명·옵션)은 요약에 넣지 않는다 — 상품 카드 한 곳에만 둔다(2026-09-11 사장님 결정, 안 A).
   // 옵션은 「옵션·추가상품」 금액 한 줄로 따로 보인다(orderAmountBreakdown 주석).
-  // 여러 곳으로 「같은 상품 보내기」면 담은 상품이 받는 분 한 명 몫이라 금액·개수가 배송지 수만큼 곱해진다
-  const 곱 = 여러곳 && 보내는방식 === 'same' ? Math.max(1, 곳들.length) : 1;
-  const 금액나눔 = (() => { const b = orderAmountBreakdown(products); return { goods: b.goods * 곱, options: b.options * 곱, discount: b.discount * 곱, count: b.count * 곱 }; })();
+  // 여러 곳으로 배송이면 배송지별 수량을 모두 합친 줄로 센다(위 상품 목록은 한 곳당 수량을 그대로 보인다)
+  const 금액나눔 = orderAmountBreakdown(여러곳 ? 합친줄(곳들, products) : products);
+  const 곳요약 = 여러곳 ? 수량요약(곳들, products) : null;
   const 배송정책값 = 배송정책();
   const 요약 = {
     goods: 금액나눔.goods,
@@ -1197,7 +1196,19 @@ export default function OrderSheet({ router }) {
                   onIncreaseQuantity={onIncreaseQuantity}
                   onChangeQuantity={onChangeQuantity}
                   showShippingNote={false}
+                  perPlace={여러곳}
                 />
+                {/* 여러 곳으로 배송이면 위 표의 수량은 한 곳당 수량이다 — 몇 개가 결제되는지 곱하기로 바로 보인다(11/28) */}
+                {곳요약 && (
+                  <Typography variant="body2" sx={{ display: 'block', color: 'primary.main', fontWeight: 600, px: 3, pt: 0.5, pb: 2, wordBreak: 'keep-all' }}>
+                    {곳요약.따로 === 0
+                      // 좁은 화면에서 「상품 / 12개」처럼 끊기지 않게 「× …」「= …」 조각은 묶는다(줄은 조각 사이에서만 바뀐다)
+                      ? translate('여러 곳으로 배송: 한 곳당 {{each}}개씩 × 배송지 {{n}}곳 = 상품 {{count}}개', { each: 곳요약.한곳, n: 곳요약.곳수, count: 곳요약.모두 })
+                        .split(/ (?=[×=] )/).map((조각, j) => (j === 0 ? <span key={j}>{조각}</span>
+                          : <span key={j}> <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{조각}</Box></span>))
+                      : translate('여러 곳으로 배송: 위 수량은 한 곳당 수량이고, 수량을 다르게 정한 배송지를 더해 모두 상품 {{count}}개입니다.', { count: 곳요약.모두 })}
+                  </Typography>
+                )}
                 {/* 상품 목록 바로 아래 금액 요약 — 가맹점 요청(2026-09-08) 「주문내역 하단에 최종결제금액 안내」.
                     휴대폰에서는 사이드바 요약이 결제수단 목록 아래로 내려가 얼마인지 한참 뒤에야 보였다.
                     상품 목록(items)은 안 넘긴다 — 바로 위 표와 겹친다.
@@ -1305,7 +1316,7 @@ export default function OrderSheet({ router }) {
                           set여러곳(켬);
                           if (켬) {
                             // 여러 곳 배송은 국내만이다. 해외 배송지를 고른 채 켜면 외국 주소가 1번 배송지로 들어갔다 — 받는 분·연락처만 옮긴다
-                            set곳들(처음곳들(isKR ? payData : { receiver: payData?.receiver, addr_phone: payData?.addr_phone }, products));
+                            set곳들(처음곳들(isKR ? payData : { receiver: payData?.receiver, addr_phone: payData?.addr_phone }));
                             켜기전주소방식.current = addrMode;
                             setAddrMode('KR');
                             if (Number(payData?.use_point) > 0) setPayData({ ...payData, use_point: 0 });
@@ -1339,7 +1350,7 @@ export default function OrderSheet({ router }) {
                   )}
                   {여러곳 ? (
                     <MultiShipEditor products={products} 곳들={곳들} set곳들={set곳들} isValidPhone={isValidPhoneNumber}
-                      방식={보내는방식} set방식={set보내는방식} addressList={addressList}
+                      addressList={addressList}
                       on우편번호={(k) => { set우편대상(k); setPostOpen(true); }} />
                   ) : isMember && addressList.length > 0 && !directMode ? (
                     <Stack spacing={1.5}>

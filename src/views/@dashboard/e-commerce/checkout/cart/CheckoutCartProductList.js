@@ -81,7 +81,8 @@ const 카드배치 = {
     },
     '& td[data-label]:before': {
       content: 'attr(data-label)',
-      flex: '0 0 64px',
+      // 라벨 폭 — 여러 곳으로 배송(perPlace)의 「한 곳당 수량」은 64px 에서 두 줄로 꺾여 그때만 84px 로 넓힌다
+      flex: '0 0 var(--card-label-w, 64px)',
       fontSize: 12.5,
       lineHeight: 1.9,
       color: 'text.secondary',
@@ -105,6 +106,9 @@ export default function CheckoutCartProductList({
   // 표 아래 '배송비는 주문당 1회…' 안내. 주문서는 이 안내를 금액 요약의 배송비 줄 곁으로 옮기므로 끈다 —
   // 표와 요약 사이에 홀로 떠 있으면 어디에 붙은 말인지 애매하다(가맹점 지적 2026-09-09). 카트는 그대로 둔다.
   showShippingNote = true,
+  // 주문서의 여러 곳으로 배송 — 이 표의 수량·금액은 「한 곳에 보내는 몫」이다(배송지마다 이만큼 간다, 11/28).
+  //   칸 이름만 바꾼다. 수량은 그대로 고칠 수 있다.
+  perPlace = false,
 }) {
   const { translate, currentLang } = useLocales();
   const { themeDnsData } = useSettingsContext();
@@ -114,9 +118,9 @@ export default function CheckoutCartProductList({
     { id: 'option', label: translate('옵션') },
     { id: 'price', label: translate('가격') },
     ...(themeDnsData?.id != 74 ? [
-      { id: 'count', label: translate('수량') },
+      { id: 'count', label: translate(perPlace ? '한 곳당 수량' : '수량') },
     ] : []),
-    { id: 'totalPrice', label: translate('총액'), align: 'right' },
+    { id: 'totalPrice', label: translate(perPlace ? '한 곳당 금액' : '총액'), align: 'right' },
   ];
   // 배송비는 주문 단위로 정해진다(정책이 켜진 몰). 합계와 같은 함수로 계산해야
   // 표의 줄과 아래 요약이 어긋나지 않는다.
@@ -168,6 +172,7 @@ export default function CheckoutCartProductList({
         '& td:first-of-type, & th:first-of-type': { pl: 3 },
         '& td:last-of-type, & th:last-of-type': { pr: 3 },
         ...(넘침 ? 카드배치 : 모바일카드),
+        ...(perPlace ? { '--card-label-w': '84px' } : {}),
       }}>
         <TableHeadCustom headLabel={TABLE_HEAD} />
         <TableBody>
@@ -186,6 +191,7 @@ export default function CheckoutCartProductList({
               ship_active={totals.shipActive}
               line_delivery={totals.lineDeliveries?.[idx] ?? 0}
               is_first_line={idx === 0}
+              perPlace={perPlace}
             />
           ))}
         </TableBody>

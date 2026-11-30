@@ -27,7 +27,7 @@ CheckoutCartProduct.propTypes = {
   onIncrease: PropTypes.func,
   onChangeQuantity: PropTypes.func,
 };
-export default function CheckoutCartProduct({ row, onPeek, onDelete, onDecrease, onIncrease, onChangeQuantity, calculatorPrice, ship_active = false, line_delivery = 0, is_first_line = false }) {
+export default function CheckoutCartProduct({ row, onPeek, onDelete, onDecrease, onIncrease, onChangeQuantity, calculatorPrice, ship_active = false, line_delivery = 0, is_first_line = false, perPlace = false }) {
   // status 가 빠져 있어 장바구니에서는 품절·판매중단 상품이 판매중과 똑같이 보였다.
   // 결제 직전 백엔드 하드블록에서야 막히는데 그때도 어느 상품인지 알려주지 않았다.
   const { product_name, product_comment, size, price, colors, cover, available, delivery_fee, product_sale_price, groups, order_count, product_price, product_img, status } = row;
@@ -210,7 +210,7 @@ export default function CheckoutCartProduct({ row, onPeek, onDelete, onDecrease,
       {
         themeDnsData?.id != 74 ?
           <>
-            <TableCell data-label={translate('수량')}>
+            <TableCell data-label={translate(perPlace ? '한 곳당 수량' : '수량')}>
               <Box sx={{ width: 96, textAlign: 'right' }}>
                 <IncrementerButton
                   quantity={order_count}
@@ -228,7 +228,7 @@ export default function CheckoutCartProduct({ row, onPeek, onDelete, onDecrease,
           ''
       }
 
-      <TableCell data-label={translate('총액')} data-total="1" align="right" sx={{ whiteSpace: 'nowrap' }}>{commarNumber(setProductPriceByLang(calculatorPrice(row), 'total', 'ko', currentLang?.value))}{getPriceUnitByLang(currentLang?.value)}</TableCell>
+      <TableCell data-label={translate(perPlace ? '한 곳당 금액' : '총액')} data-total="1" align="right" sx={{ whiteSpace: 'nowrap' }}>{commarNumber(setProductPriceByLang(calculatorPrice(row), 'total', 'ko', currentLang?.value))}{getPriceUnitByLang(currentLang?.value)}</TableCell>
 
     </TableRow>
   );

@@ -38,7 +38,7 @@ import {
 
 import ManagerLayout from 'src/layouts/manager/ManagerLayout'
 import styled from 'styled-components'
-import { reviewSettings as 후기설정값 } from 'src/utils/review'
+import { REVIEW_BEST_DEFAULT, reviewSettings as 후기설정값 } from 'src/utils/review'
 import { ReviewPolicyBody } from 'src/components/elements/shop/review/ReviewPolicyDialog'
 import { 고객센터번호표시 } from 'src/utils/cs-phone'
 import { createDefaultManagerObj } from 'src/data/manager-data'
@@ -1733,10 +1733,10 @@ const DefaultSetting = () => {
                       </Typography>
                       <TextField label='BEST 후기 고르는 기준' multiline minRows={3} inputProps={{ maxLength: 500 }}
                         value={item?.setting_obj?.review_best_criteria ?? ''}
-                        placeholder='예: 상품을 2주 이상 써 보고 장단점을 함께 적은 후기, 실제 사용 사진이 있는 후기를 고릅니다.'
+                        placeholder={REVIEW_BEST_DEFAULT} InputLabelProps={{ shrink: true }}
                         onChange={e => setItem({ ...item, ['setting_obj']: { ...item?.setting_obj, ['review_best_criteria']: e.target.value } })} />
                       <Typography variant='caption' sx={{ color: 'text.secondary' }}>
-                        비우면 기본 문장이 들어갑니다. 「도움이 되는 후기」처럼 막연한 말보다 무엇을 보고 고르는지 적어 주세요. 500자까지.
+                        비워 두면 칸에 흐리게 보이는 기본 문장이 그대로 들어갑니다. 실제로 고르는 방식이 다르면 고쳐 적어 주세요. 「도움이 되는 후기」처럼 막연한 말보다 무엇을 보고 고르는지 적어야 합니다. 500자까지.
                       </Typography>
                       <TextField label='추가 숨김 기준' multiline minRows={2} inputProps={{ maxLength: 500 }}
                         value={item?.setting_obj?.review_hide_criteria ?? ''}

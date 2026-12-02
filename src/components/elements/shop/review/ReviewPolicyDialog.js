@@ -11,25 +11,22 @@ import { reviewPolicySections } from 'src/utils/review';
 ReviewPolicyBody.propTypes = { settings: PropTypes.object, csPhone: PropTypes.string, dense: PropTypes.bool };
 export function ReviewPolicyBody({ settings, csPhone, dense = false }) {
   const { translate } = useLocales();
-  const sections = reviewPolicySections(settings, { csPhone });
+  const rows = reviewPolicySections(settings, { csPhone });
+  // part → 글: [사전 키, 값] · { raw } 가맹점이 쓴 글 · { list } 사전 키들을 쉼표로 잇고 마침표
+  const 글 = (part) => {
+    if (part?.raw) return part.raw;
+    if (part?.list) return part.list.map((k) => translate(k)).join(', ') + '.';
+    const [k, v] = part;
+    return translate(k, v ?? undefined);
+  };
   return (
-    <Stack spacing={dense ? 1.5 : 2.25}>
-      {sections.map((sec) => (
-        <Box key={sec.title}>
-          <Typography variant="subtitle2" sx={{ mb: 0.75 }}>{translate(sec.title)}</Typography>
-          <Stack component="ul" spacing={0.5} sx={{ m: 0, pl: 2.25 }}>
-            {sec.lines.map(([t, v, kind], i) => {
-              const text = typeof t === 'object' && t?.raw ? t.raw : translate(t, v ?? undefined);
-              return (
-                <Typography key={i} component="li" variant="body2"
-                  sx={{ color: 'text.secondary', whiteSpace: 'pre-line', wordBreak: 'keep-all', overflowWrap: 'anywhere',
-                    ...(kind === 'bullet' ? { listStyle: 'none', ml: 1.25, '&::before': { content: '"·"', mr: 0.75 } } : {}) }}>
-                  {text}
-                </Typography>
-              );
-            })}
-          </Stack>
-        </Box>
+    <Stack component="ul" spacing={dense ? 0.75 : 1} sx={{ m: 0, pl: 2.25 }}>
+      {rows.map((row) => (
+        <Typography key={row.label} component="li" variant="body2"
+          sx={{ color: 'text.secondary', whiteSpace: 'pre-line', wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>
+          <Box component="b" sx={{ color: 'text.primary', mr: 0.5 }}>{translate(row.label)}:</Box>
+          {row.parts.map(글).join(' ')}
+        </Typography>
       ))}
     </Stack>
   );

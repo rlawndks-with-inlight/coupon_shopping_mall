@@ -148,7 +148,9 @@ if (백엔드있음) {
     const 범위목록 = (src) => src.match(/REVIEW_SCOPES = \[([^\]]+)\]/)?.[1]?.replace(/\s/g, '');
     t('프론트 기본 범위는 receiver(구매자+받은 분)', 기본범위(front) === 'receiver');
     t('프론트가 review_scope 를 읽는다', /review_scope/.test(front));
-    t('후기 운영 안내 내용이 4가지(쓸 수 있는 분·별점과 정렬·숨김 기준과 게시 기간·숨김 알림과 이의 제기)', ['후기를 쓸 수 있는 분', '별점과 정렬', '숨김·삭제 기준과 게시 기간', '숨김 알림과 이의 제기'].every((x) => front.includes(`'${x}'`)));
+    // 2026-12-02 사장님: 법이 요구하는 것만 여섯 줄로(작성 권한·게시 기간·별점·BEST 기준·숨김 기준·알림과 이의 제기)
+    t('후기 운영 안내가 여섯 줄(쓸 수 있는 분·게시 기간·별점·BEST·숨김 기준·알림·이의 제기)', ['쓸 수 있는 분', '게시 기간', '별점', 'BEST', '숨김 기준', '알림·이의 제기'].every((x) => front.includes(`label: '${x}'`)));
+    t('운영 안내에 「별점이 낮다는 이유로 숨기지 않는다」', /별점이 낮다는 이유로는 숨기지 않습니다/.test(front));
     const pd = 주석제거(읽기('src/views/@dashboard/e-commerce/details/ProductDetailsReview.js'));
     t('후기 영역에서 「후기 운영 안내」를 연다', /<ReviewPolicyDialog /.test(pd) && /setPolicyOpen\(true\)/.test(pd));
     // 2026-12-02 「후기 쓰기」 하나로 합침: 비로그인·쓸 주문 없음이면 페이지 이동 없이 「후기 쓰기」 창(회원·비회원·선물받은 분)

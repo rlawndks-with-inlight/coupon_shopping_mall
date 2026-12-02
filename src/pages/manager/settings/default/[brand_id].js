@@ -38,7 +38,7 @@ import {
 
 import ManagerLayout from 'src/layouts/manager/ManagerLayout'
 import styled from 'styled-components'
-import { REVIEW_SCOPE_DEFAULT, REVIEW_SCOPE_LABELS, REVIEW_SCOPES, reviewSettings as 후기설정값 } from 'src/utils/review'
+import { reviewSettings as 후기설정값 } from 'src/utils/review'
 import { ReviewPolicyBody } from 'src/components/elements/shop/review/ReviewPolicyDialog'
 import { 고객센터번호표시 } from 'src/utils/cs-phone'
 import { createDefaultManagerObj } from 'src/data/manager-data'
@@ -1629,27 +1629,6 @@ const DefaultSetting = () => {
                 기본값·상한은 src/utils/review.js(프론트)·utils.js/review-policy.js(백엔드)와 같다. */}
             {currentTab == 9 && (
               <>
-                {/* 후기 쓸 수 있는 사람(2026-12-02) — 기본은 ②. 값은 src/utils/review.js·utils.js/review-policy.js 와 같다. */}
-                <Grid item xs={12}>
-                  <Card sx={{ p: 2 }}>
-                    <Stack spacing={1}>
-                      <Typography variant='subtitle2'>후기 쓸 수 있는 사람</Typography>
-                      <RadioGroup row value={REVIEW_SCOPES.includes(item?.setting_obj?.review_scope) ? item.setting_obj.review_scope : REVIEW_SCOPE_DEFAULT}
-                        onChange={e => setItem({ ...item, ['setting_obj']: { ...item?.setting_obj, ['review_scope']: e.target.value } })}>
-                        {REVIEW_SCOPES.map((v) => (
-                          <FormControlLabel key={v} value={v} control={<Radio />}
-                            label={REVIEW_SCOPE_LABELS[v] + (v === REVIEW_SCOPE_DEFAULT ? ' (기본)' : '')} />
-                        ))}
-                      </RadioGroup>
-                      <Typography variant='caption' sx={{ color: 'text.secondary', whiteSpace: 'pre-line' }}>
-                        {{
-                          receiver: '산 손님에 더해, 주문한 분이 보낸 상품을 받은 분도 씁니다. 받은 분은 상품 화면의 「후기 쓰기」에서 「선물받은 분」을 골라 송장번호와 휴대폰 번호로 확인합니다. 주문 상품 하나에 후기는 1건이고 먼저 쓴 분의 후기가 남습니다. 송장번호를 입력하지 않은 주문은 받은 분이 쓸 수 없습니다.',
-                          open: '로그인한 회원이면 사지 않아도 씁니다. 산 손님·받은 분의 후기에는 「구매 확인」이 붙고, 별점 평균과 BEST 는 「구매 확인」 후기만으로 정합니다. 구매 확인 없이 쓴 후기도 나중에 주문을 확인하면 「구매 확인」이 붙습니다.\n회원가입에 휴대폰 인증이 없어 한 사람이 여러 계정으로 쓸 수 있습니다. 후기관리에서 「확인 안 됨」 후기를 자주 살펴봐 주세요.',
-                        }[REVIEW_SCOPES.includes(item?.setting_obj?.review_scope) ? item.setting_obj.review_scope : REVIEW_SCOPE_DEFAULT]}
-                      </Typography>
-                    </Stack>
-                  </Card>
-                </Grid>
                 <Grid item xs={12} md={6}>
                   <Card sx={{ p: 2, height: '100%' }}>
                     <Stack spacing={1.5}>

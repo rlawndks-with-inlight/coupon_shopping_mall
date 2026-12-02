@@ -1215,6 +1215,7 @@ const en = {
   "칸에 입력한 내용이 너무 깁니다. 줄여서 다시 저장해 주세요.": "is too long. Please shorten it and save again.",
   "입력한 내용 중 너무 긴 항목이 있습니다. 줄여서 다시 저장해 주세요.": "Some of what you entered is too long. Please shorten it and save again.",
   // 후기 쓸 수 있는 사람 3단계·후기 운영 안내·받은 분 후기·구매 확인(2026-12-02)
+  "후기는 삭제 대신 숨기기(사유 선택)로 내려 주세요.": "Please hide reviews (with a reason) instead of deleting them.",
   "비회원": "Guest",
   "선물받은 분": "Gift recipient",
   "비회원으로 사셨거나 선물받으셨다면 아래에서 확인해 주세요.": "If you bought as a guest or received this as a gift, please confirm below.",

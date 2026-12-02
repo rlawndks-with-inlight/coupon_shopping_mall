@@ -139,7 +139,8 @@ if (백엔드있음) {
 }
 
 // ── 후기 쓸 수 있는 사람·선물받은 분 후기·나중 구매 확인·운영 안내(2026-12-02) ─────────────
-// [왜] 가맹점이 「구매자+선물받은 분」(기본)·「누구나」 중에서 고른다(「구매자만」은 사장님 결정으로 뺐다). 두 벌의 기본값이 어긋나면 「후기 쓰기」 창에 「선물받은 분」이
+// [왜] 후기 쓸 수 있는 사람은 「구매자+선물받은 분」 하나다(2026-12-02 사장님: 「구매자만」·「누구나」를 빼고 통일 —
+//      누구나(open) 코드는 남겨 두었고 목록에 없어 쓰이지 않는다). 두 벌의 기본값이 어긋나면 「후기 쓰기」 창에 「선물받은 분」이
 //      있는데 서버가 거절한다. ③의 확인 안 된 후기가 별점 평균·BEST 에 섞이면 결정(평균은 구매 확인만)이 깨진다.
 //      전자상거래법 제21조의4(2026-10-22 본격 적용) — 후기 운영 안내를 후기 화면에서 열 수 있어야 하고, 숨김 사유를 작성자에게 보여야 한다.
 {
@@ -161,7 +162,10 @@ if (백엔드있음) {
     t('숨김 안내에 고객센터 번호', /고객센터번호표시/.test(notice));
     const 관리 = 주석제거(읽기('src/pages/manager/products/reviews.js'));
     t('관리자 숨김 사유는 공개한 기준 목록에서만(자유 입력 없음)', /REVIEW_HIDE_REASONS/.test(관리) && !/'기타'/.test(관리));
-    t('기본설정 후기설정 탭이 review_scope 를 저장한다', /\['review_scope'\]: e\.target\.value/.test(설정));
+    t('후기 쓸 수 있는 사람은 하나뿐 — 고르는 칸이 없고 목록은 receiver 만', !/\['review_scope'\]/.test(설정) && 범위목록(front) === "'receiver'");
+    // 2026-12-02: 가맹점은 후기를 지우지 못하고 숨기기만, 숨길 때 작성자 연락처·문구
+    t('후기관리에 삭제 단추가 없다(숨기기만)', !/'product-reviews', 'delete'/.test(관리));
+    t('숨기기 창이 작성자 연락처를 한 건씩 받아 문구와 함께 보인다', /product-reviews\/\$\{row\.id\}\/contact/.test(관리) && /알림문구\(/.test(관리));
     const 사전 = 읽기('src/locales/langs/en.js');
     t('영어 사전에 운영 안내 문구', /"후기 운영 안내":/.test(사전) && /"비회원":/.test(사전) && /"선물받은 분":/.test(사전));
     if (백엔드있음) {
@@ -181,6 +185,8 @@ if (백엔드있음) {
             && /write_via <=> 'open' AND product_reviews\.order_id IS NULL/.test(readFileSync(BACK_ROOT + 'controllers/shop.controller.js', 'utf8')));
         t('③이 아닌 몰은 확인 안 된 후기를 목록에서 뺀다', /visibleExtraSql\(settings, table_name/.test(ctrl4) && /settings\?\.scope !== 'open'/.test(back4));
         t('확인 안 된 후기는 BEST 불가', /구매 확인된 후기만 BEST로 지정할 수 있습니다/.test(ctrl4));
+        t('가맹점 관리자(10~49)는 후기를 못 지운다(숨기기로 안내)', /loginLevel >= 10 && loginLevel < 50/.test(ctrl4) && /후기는 삭제 대신 숨기기/.test(ctrl4));
+        t('작성자 연락처는 관리자(레벨 10)·같은 브랜드만', /contact: async/.test(ctrl4) && route4.indexOf("'/:id/contact'") > -1 && route4.indexOf("'/:id/contact'") < route4.indexOf("'/:id'"));
         t('누구나 쓰기는 ③ 몰·로그인 회원만, 1인 1상품', /settings\.scope !== 'open'/.test(ctrl4) && /이미 이 상품에 후기를 쓰셨습니다/.test(ctrl4));
         t('숨길 때 시각(hidden_at)을 남긴다', /hidden_at=IF\(\?=1, NOW\(\), NULL\)/.test(ctrl4));
         t('받은 분·구매 확인 경로가 /:id 앞, 횟수 제한', route4.indexOf("'/recipient/:id'") > -1 && route4.indexOf("'/recipient/:id'") < route4.indexOf("'/:id'")

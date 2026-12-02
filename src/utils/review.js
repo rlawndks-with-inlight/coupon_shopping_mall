@@ -56,14 +56,11 @@ export const reviewSettings = (dns) => {
   };
 };
 
-// 후기 쓸 수 있는 사람. receiver=구매한 손님+선물받은 분(기본), open=누구나(로그인 회원).
-// 「구매한 손님만」은 고를 수 없다(2026-12-02 사장님 결정). 백엔드 review-policy.js 와 같은 목록이어야 한다.
-export const REVIEW_SCOPES = ['receiver', 'open'];
+// 후기 쓸 수 있는 사람. 지금은 receiver(구매한 손님+선물받은 분) 하나뿐이고 가맹점이 고르는 칸도 없다.
+// 2026-12-02 사장님: 「구매한 손님만」·「누구나」를 빼고 하나로 통일. open(누구나) 화면·서버 코드는 남겨 두었다 —
+// 필요한 가맹점이 생기면 여기와 백엔드 review-policy.js 의 목록에 'open' 을 되살리고 후기설정에 고르는 칸을 다시 둔다.
+export const REVIEW_SCOPES = ['receiver'];
 export const REVIEW_SCOPE_DEFAULT = 'receiver';
-export const REVIEW_SCOPE_LABELS = {
-  receiver: '구매한 손님 + 선물받은 분',
-  open: '누구나(로그인한 회원)',
-};
 export const allowsRecipient = (settings) => settings?.scope === 'receiver' || settings?.scope === 'open';
 
 // 관리자가 후기를 숨길 때 고르는 사유. 「후기 운영 안내」의 숨김 기준과 같은 목록이어야 한다

@@ -49,7 +49,98 @@ export const reviewSettings = (dns) => {
     edit_days: Math.min(90, Math.max(0, Math.floor(수(s.review_edit_days, 7)))),
     best_max: Math.min(10, Math.max(0, Math.floor(수(s.review_best_max, 3)))),
     notice: String(s.review_notice ?? '').slice(0, 300),
+    // 후기 쓸 수 있는 사람(2026-12-02). 백엔드 review-policy.js 와 같은 값·기본값.
+    scope: REVIEW_SCOPES.includes(s.review_scope) ? s.review_scope : REVIEW_SCOPE_DEFAULT,
+    best_criteria: String(s.review_best_criteria ?? '').slice(0, 500),
+    hide_criteria: String(s.review_hide_criteria ?? '').slice(0, 500),
   };
+};
+
+// 후기 쓸 수 있는 사람. receiver=구매한 손님+선물받은 분(기본), open=누구나(로그인 회원).
+// 「구매한 손님만」은 고를 수 없다(2026-12-02 사장님 결정). 백엔드 review-policy.js 와 같은 목록이어야 한다.
+export const REVIEW_SCOPES = ['receiver', 'open'];
+export const REVIEW_SCOPE_DEFAULT = 'receiver';
+export const REVIEW_SCOPE_LABELS = {
+  receiver: '구매한 손님 + 선물받은 분',
+  open: '누구나(로그인한 회원)',
+};
+export const allowsRecipient = (settings) => settings?.scope === 'receiver' || settings?.scope === 'open';
+
+// 관리자가 후기를 숨길 때 고르는 사유. 「후기 운영 안내」의 숨김 기준과 같은 목록이어야 한다
+// (전자상거래법 제21조의4 — 밝힌 기준 밖의 이유로 숨기지 않도록).
+export const REVIEW_HIDE_REASONS = [
+  '욕설·비방',
+  '개인정보 노출',
+  '광고·홍보',
+  '상품과 관계없는 내용',
+  '같은 내용 반복',
+  '법을 어기는 내용',
+];
+
+// 「후기 운영 안내」 내용. 손님 화면 창과 관리자 설정의 미리보기가 같은 걸 쓴다.
+// 문장은 사전 키(한국어 원문)이고 숫자·번호는 {{}} 로 넣는다 — [문장, 값, 'bullet'?] 꼴. 가맹점이 쓴 글은 [{ raw }] 로 그대로 둔다.
+// 근거: 전자상거래법 제21조의4·시행령 제27조의3(2026-07-21 시행) — 작성 권한, 게시 기간, 별점 기준과 효과,
+//       숨김·삭제 기준, 이의 제기 방법을 후기 첫 화면(또는 연결 화면)에 밝힌다.
+export const reviewPolicySections = (settings, { csPhone = '' } = {}) => {
+  const s = settings ?? {};
+  const 누가 = [];
+  if (s.allow_guest) 누가.push(['이 몰에서 상품을 구매한 손님이 상품 화면의 「후기 쓰기」에서 씁니다. 회원은 주문내역, 비회원은 주문조회에서도 쓸 수 있습니다.']);
+  else 누가.push(['이 몰에서 회원으로 상품을 구매한 손님이 상품 화면의 「후기 쓰기」나 주문내역에서 씁니다.']);
+  if (allowsRecipient(s)) {
+    누가.push(['선물받은 분도 「후기 쓰기」에서 「선물받은 분」을 고르고 송장번호와 휴대폰 번호를 확인한 뒤 쓸 수 있습니다.']);
+    누가.push(['주문한 상품 하나에 후기는 1건입니다. 주문한 분과 받은 분 중 먼저 쓴 분의 후기가 남습니다.']);
+  }
+  if (s.scope === 'open') {
+    누가.push(['로그인한 회원은 구매하지 않아도 후기를 쓸 수 있습니다. 한 분이 한 상품에 1건씩 씁니다.']);
+    누가.push(['「구매 확인」은 이 몰에서 결제된 주문의 구매자 또는 그 주문을 받은 분이 쓴 후기입니다. 구매 확인 없이 쓴 후기도 나중에 주문을 확인하면 「구매 확인」이 붙습니다.']);
+  }
+  누가.push(['상품을 받은 뒤(배송완료, 또는 출고 3일 뒤)부터 {{n}}일 안에 쓸 수 있습니다.', { n: s.window_days }]);
+  누가.push(s.edit_days > 0
+    ? ['쓴 뒤 {{n}}일 안에 고칠 수 있고, 삭제는 언제든 할 수 있습니다.', { n: s.edit_days }]
+    : ['쓴 뒤에는 고칠 수 없고, 삭제는 언제든 할 수 있습니다.']);
+
+  const 별점 = [
+    ['별점은 1점부터 5점까지입니다.'],
+    s.scope === 'open'
+      ? ['상품의 평균 별점과 별점 분포는 「구매 확인」 후기만으로 계산합니다(소수 첫째 자리까지).']
+      : ['상품의 평균 별점은 보이는 후기의 별점을 평균한 값입니다(소수 첫째 자리까지).'],
+    ['후기 목록은 BEST 후기가 맨 위에 오고, 그 아래는 고르신 순서(최신순, 별점 높은순, 별점 낮은순)대로 보입니다.'],
+  ];
+  if (s.use_helpful) 별점.push(['「도움순」은 다른 손님이 「도움돼요」를 많이 누른 순서입니다. 수가 같으면 최신순입니다.']);
+  if (s.best_max > 0) {
+    별점.push(['BEST 후기는 판매자가 상품마다 최대 {{n}}개까지 직접 고릅니다.', { n: s.best_max }]);
+    if (s.scope === 'open') 별점.push(['BEST 후기는 「구매 확인」 후기 중에서만 고릅니다.']);
+    별점.push(s.best_criteria
+      ? [{ raw: s.best_criteria }]
+      : ['고르는 기준: 상품을 직접 써 본 내용이 구체적이고, 사진이 있으며, 다른 손님이 상품을 고르는 데 도움이 되는 후기를 우선합니다. 별점이 높은지는 기준이 아닙니다.']);
+  } else {
+    별점.push(['이 몰은 BEST 후기를 따로 고르지 않습니다.']);
+  }
+
+  const 숨김 = [
+    ['다음에 해당하는 후기는 판매자가 숨기거나 삭제할 수 있습니다.'],
+    ...REVIEW_HIDE_REASONS.map((r) => [r, null, 'bullet']),
+  ];
+  if (s.hide_criteria) 숨김.push([{ raw: s.hide_criteria }]);
+  숨김.push(['별점이 낮거나 불만을 적었다는 이유만으로는 숨기지 않습니다.']);
+  숨김.push(['주문이 전부 취소되거나 반품되면 그 주문의 후기는 자동으로 숨겨집니다.']);
+  if (s.scope === 'open') 숨김.push(['다만 구매 확인 없이 먼저 쓰고 나중에 주문을 확인한 후기는 숨기지 않고 「구매 확인」 표시만 뗍니다.']);
+  숨김.push(['후기는 작성자가 지우거나 위 기준으로 숨겨지기 전까지 계속 게시됩니다.']);
+
+  const 알림 = [
+    ['후기가 숨겨지면 사유를 작성자에게 알려 드립니다. 회원은 그 상품의 후기 영역과 주문내역에서, 비회원은 주문조회나 「후기 쓰기」 창의 「비회원」에서 볼 수 있습니다.'],
+  ];
+  if (allowsRecipient(s)) 알림.push(['선물받은 분은 「후기 쓰기」 창의 「선물받은 분」에서 송장번호와 휴대폰 번호를 넣으면 볼 수 있습니다.']);
+  알림.push(csPhone
+    ? ['숨김이나 삭제에 이의가 있으면 고객센터({{phone}})로 연락해 주세요. 다시 살펴본 뒤 다시 게시하거나 그 결과를 알려 드립니다.', { phone: csPhone }]
+    : ['숨김이나 삭제에 이의가 있으면 고객센터로 연락해 주세요. 다시 살펴본 뒤 다시 게시하거나 그 결과를 알려 드립니다.']);
+
+  return [
+    { title: '후기를 쓸 수 있는 분', lines: 누가 },
+    { title: '별점과 정렬', lines: 별점 },
+    { title: '숨김·삭제 기준과 게시 기간', lines: 숨김 },
+    { title: '숨김 알림과 이의 제기', lines: 알림 },
+  ];
 };
 
 // 남은 날짜(마감 표시용). 마감이 없거나 지났으면 null.

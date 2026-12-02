@@ -13,9 +13,14 @@ import { useAuthContext } from 'src/layouts/manager/auth/useAuthContext';
 import { useSettingsContext } from 'src/components/settings';
 import { apiManager } from 'src/utils/api';
 import { PointerText } from 'src/components/elements/styled-components';
-import { isReviewEnabled, reviewSettings } from 'src/utils/review';
+import { allowsRecipient, isReviewEnabled, reviewSettings } from 'src/utils/review';
+import { 고객센터번호표시 } from 'src/utils/cs-phone';
 import useReviewSummary, { clearReviewSummary } from 'src/components/elements/shop/review/useReviewSummary';
 import ReviewWriteDialog from 'src/components/elements/shop/review/ReviewWriteDialog';
+import ReviewPolicyDialog from 'src/components/elements/shop/review/ReviewPolicyDialog';
+import ReviewStartDialog from 'src/components/elements/shop/review/ReviewStartDialog';
+import ReviewVerifyDialog from 'src/components/elements/shop/review/ReviewVerifyDialog';
+import ReviewHiddenNotice from 'src/components/elements/shop/review/ReviewHiddenNotice';
 import ProductDetailsReviewList from './ProductDetailsReviewList';
 
 // 상품 상세의 후기 영역. 여섯 프레임이 이 하나를 쓰고 variant 로 옷만 갈아입는다(설계 §7.5).
@@ -56,8 +61,11 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
   const [list, setList] = useState({ content: [], total: 0, page: 1, page_size: 10 });
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(defaultOpen);           // compact 펼침 · panel 서랍
-  const [write, setWrite] = useState({ open: false, line: null, review: null });
+  const [write, setWrite] = useState({ open: false, line: null, review: null, openProduct: false });
   const [lightbox, setLightbox] = useState({ open: false, slides: [], index: 0 });
+  const [policyOpen, setPolicyOpen] = useState(false);      // 「후기 운영 안내」
+  const [start, setStart] = useState({ open: false, tab: '', note: '' }); // 바로 쓸 주문이 없을 때 뜨는 「후기 쓰기」 창
+  const [verifyReview, setVerifyReview] = useState(null);   // 「구매 확인하기」 대상(누구나 쓰기로 쓴 내 후기)
 
   const load = useCallback(async () => {
     if (!enabled || !productId) return;
@@ -74,27 +82,28 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
     await Promise.all([load(), refreshSummary(true)]);
   }, [productId, load, refreshSummary]);
 
-  // 「후기 쓰기」 — 로그인 → 내가 쓸 수 있는 이 상품의 주문 줄을 서버에 묻는다.
+  // 「후기 쓰기」 하나로 모든 경우를 받는다(2026-12-02). 페이지를 옮기지 않는다.
+  //   로그인한 회원 + 쓸 주문 있음 → 바로 작성 창 / ③ 누구나 몰 → 주문 없이 작성 창
+  //   그 밖(비로그인, 로그인했지만 쓸 주문 없음) → 「후기 쓰기」 창(회원 · 비회원 · 선물받은 분)
+  const 회원으로쓰기 = (line) => {
+    setStart((s) => ({ ...s, open: false }));
+    if (line) setWrite({ open: true, line, review: null, openProduct: false });
+    else setWrite({ open: true, line: { product_name: product?.product_name, product_img: product?.product_img }, review: null, openProduct: true });
+  };
+  const 다른길있음 = settings.allow_guest || allowsRecipient(settings);
   const startWrite = async () => {
-    if (!(user?.id > 0)) {
-      toast.error(
-        <span>
-          <PointerText onClick={() => router.push('/shop/auth/login')}>{translate('회원은 로그인 후 후기를 쓸 수 있어요.')}</PointerText>
-          {settings.allow_guest && (
-            <><br /><PointerText onClick={() => router.push('/shop/auth/order-check')}>{translate('비회원으로 구매하셨다면 주문조회에서 쓸 수 있어요.')}</PointerText></>
-          )}
-        </span>, { duration: 6000 });
-      return;
-    }
+    if (!(user?.id > 0)) { setStart({ open: true, tab: 'member', note: '' }); return; }
     const res = await apiManager('product-reviews/writable', 'list', { product_id: productId });
     const lines = res?.lines ?? [];
     const line = lines.find((l) => l.state === 'writable');
-    if (line) { setWrite({ open: true, line, review: null }); return; }
-    // 못 쓰는 이유를 그대로 알린다(서버 문구는 사전에 있다).
-    const reason = lines[0]?.reason || '구매한 회원만 후기를 쓸 수 있습니다.';
-    toast.error(translate(reason));
+    if (line) { 회원으로쓰기(line); return; }
+    if (settings.scope === 'open') { 회원으로쓰기(null); return; }
+    // 회원 주문으로는 지금 못 쓴다 — 비회원으로 샀거나 선물받았을 수 있으니 창을 연다. 다른 길이 없으면 이유만 알린다.
+    const reason = lines[0]?.reason || '이 상품을 구매한 주문을 찾지 못했습니다.';
+    if (다른길있음) setStart({ open: true, tab: '', note: reason });
+    else toast.error(translate(reason));
   };
-  const startEdit = (review) => setWrite({ open: true, line: { order_id: review.order_id, product_name: product?.product_name, product_img: product?.product_img, option_text: review.option_text }, review });
+  const startEdit = (review) => setWrite({ open: true, line: { order_id: review.order_id, product_name: product?.product_name, product_img: product?.product_img, option_text: review.option_text }, review, openProduct: false });
   const remove = async (review) => {
     const ok = await apiManager('product-reviews', 'delete', { id: review.id });
     if (ok) { toast.success(translate('후기를 삭제했어요.')); reloadAll(); }
@@ -116,7 +125,29 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
 
   const count = Number(summary?.count) || 0;
   const avg = Number(summary?.avg) || 0;
+  // 별점 평균에 들어간 후기 수. 누구나 쓰기(③)에선 「구매 확인」 후기만 들어가 count 보다 작을 수 있다 — 0이면 별점을 그리지 않는다.
+  const rated = summary?.rated_count === undefined ? count : Number(summary.rated_count) || 0;
+  const openScope = settings.scope === 'open';
   const accent = ACCENT[variant];
+  const csPhone = 고객센터번호표시(themeDnsData);
+  // 「후기 운영 안내」(전자상거래법 제21조의4 공개 의무) 링크. 누가 쓰는지는 안내 창에 있다.
+  const linkSx = { fontSize: 12, color: 'text.secondary', textDecoration: 'underline', textUnderlineOffset: 2, cursor: 'pointer', background: 'none', border: 0, p: 0, fontFamily: 'inherit' };
+  const subLinks = (align = 'center') => (
+    <Box sx={{ textAlign: align }}>
+      <Box component="button" type="button" onClick={() => setPolicyOpen(true)} sx={linkSx}>{translate('후기 운영 안내')}</Box>
+    </Box>
+  );
+  // 내 후기 중 숨김 처리된 것 — 사유와 이의 제기 방법을 작성자에게 보인다(목록 API 가 로그인한 회원에게만 my_hidden 을 준다).
+  const hiddenNotices = (list?.my_hidden?.length ?? 0) > 0 && (
+    <Stack spacing={1} sx={{ my: 1.5 }}>
+      {list.my_hidden.map((h) => <ReviewHiddenNotice key={h.id} reason={h.reason} hiddenAt={h.hidden_at} />)}
+    </Stack>
+  );
+  const ratedNote = openScope && count > 0 && (
+    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+      {rated > 0 ? translate('별점은 「구매 확인」 후기 {{n}}개 기준', { n: rated }) : translate('아직 「구매 확인」 후기가 없어 별점이 없습니다.')}
+    </Typography>
+  );
   const writeButton = (props = {}) => (
     <Button variant={variant === 'panel' ? 'contained' : 'outlined'} color="inherit" onClick={startWrite}
       startIcon={<Iconify icon="eva:edit-fill" />}
@@ -129,6 +160,7 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
     <Stack alignItems="center" spacing={1.5} sx={{ py: 4, color: 'text.secondary' }}>
       <Typography variant="body2">{translate('아직 후기가 없습니다. 첫 후기를 남겨 주세요.')}</Typography>
       {writeButton()}
+      {subLinks()}
     </Stack>
   );
   const toolbar = count > 0 && (
@@ -148,8 +180,10 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
   const listNode = (
     <>
       {loading && <LinearProgress sx={{ my: 1 }} color="inherit" />}
+      {hiddenNotices}
       <ProductDetailsReviewList content={list?.content ?? []} variant={variant} user={user} total={list?.total} page={page} pageSize={list?.page_size}
         onPageChange={(n) => setPage(n)} onEdit={startEdit} onDelete={remove} onPhoto={openPhoto} onVote={settings.use_helpful ? vote : undefined}
+        showVerified={openScope} onVerify={openScope ? (r) => setVerifyReview(r) : undefined}
         emptyText={count === 0 ? empty : <Typography variant="body2" sx={{ py: 3, color: 'text.secondary', textAlign: 'center' }}>{translate('조건에 맞는 후기가 없습니다.')}</Typography>} />
     </>
   );
@@ -165,7 +199,12 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
   const dialogs = (
     <>
       <ReviewWriteDialog open={write.open} line={write.line} review={write.review} accent={accent}
+        openProductId={write.openProduct ? productId : undefined}
         onClose={() => setWrite((w) => ({ ...w, open: false }))} onDone={reloadAll} />
+      <ReviewPolicyDialog open={policyOpen} onClose={() => setPolicyOpen(false)} settings={settings} csPhone={csPhone} />
+      <ReviewStartDialog open={start.open} initialTab={start.tab} note={start.note} onClose={() => setStart((s) => ({ ...s, open: false }))}
+        product={product} accent={accent} onDone={reloadAll} onMemberWrite={회원으로쓰기} />
+      {openScope && <ReviewVerifyDialog open={!!verifyReview} review={verifyReview} onClose={() => setVerifyReview(null)} onDone={reloadAll} />}
       <Lightbox open={lightbox.open} close={() => setLightbox((l) => ({ ...l, open: false }))} slides={lightbox.slides} index={lightbox.index}
         disabledSlideshow disabledVideo disabledCaptions disabledThumbnails={lightbox.slides.length < 2} />
     </>
@@ -178,11 +217,12 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
         {count > 0 ? (
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2, md: 4 }} alignItems={{ md: 'center' }} sx={{ py: 3 }}>
             <Stack alignItems="center" spacing={0.5} sx={{ minWidth: 160 }}>
-              <Typography variant="h2" sx={{ lineHeight: 1 }}>{avg.toFixed(1)}</Typography>
-              <Rating value={avg} precision={0.1} readOnly />
+              {rated > 0 && <Typography variant="h2" sx={{ lineHeight: 1 }}>{avg.toFixed(1)}</Typography>}
+              {rated > 0 && <Rating value={avg} precision={0.1} readOnly />}
               <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 {translate('후기 {{n}}', { n: count })}{summary?.photo_count ? ` · ${translate('사진 {{n}}', { n: summary.photo_count })}` : ''}
               </Typography>
+              {ratedNote}
             </Stack>
             <Stack spacing={0.5} sx={{ flex: 1, px: { md: 3 }, borderLeft: { md: '1px dashed' }, borderRight: { md: '1px dashed' }, borderColor: { md: 'divider' } }}>
               {[5, 4, 3, 2, 1].map((s) => {
@@ -190,13 +230,13 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
                 return (
                   <Stack key={s} direction="row" alignItems="center" spacing={1.5}>
                     <Typography variant="caption" sx={{ width: 28, textAlign: 'right' }}>{s}{translate('점')}</Typography>
-                    <LinearProgress variant="determinate" value={count ? (n / count) * 100 : 0} color="inherit" sx={{ flex: 1, height: 8, borderRadius: 4, bgcolor: 'action.hover', color: '#e8a317' }} />
+                    <LinearProgress variant="determinate" value={rated ? (n / rated) * 100 : 0} color="inherit" sx={{ flex: 1, height: 8, borderRadius: 4, bgcolor: 'action.hover', color: '#e8a317' }} />
                     <Typography variant="caption" sx={{ width: 32, color: 'text.secondary' }}>{n}</Typography>
                   </Stack>
                 );
               })}
             </Stack>
-            <Stack alignItems="center" spacing={0.5}>{writeButton()}<Typography variant="caption" sx={{ color: 'text.disabled' }}>{translate('구매한 회원만 쓸 수 있어요')}</Typography></Stack>
+            <Stack alignItems="center" spacing={0.75}>{writeButton()}{subLinks()}</Stack>
           </Stack>
         ) : empty}
         {photoStrip && <Stack spacing={0.5}><Typography variant="subtitle2">{translate('사진 모아보기')}</Typography>{photoStrip}</Stack>}
@@ -213,13 +253,18 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
       <Box id="product-reviews" sx={{ borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider', mt: 2 }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ py: 1.5, cursor: 'pointer' }} onClick={() => setOpen((v) => !v)}>
           <Typography sx={{ fontWeight: 700 }}>
-            {translate('후기')} {count}{count > 0 ? <Box component="span" sx={{ ml: 1, color: '#e8a317', fontWeight: 800 }}>★ {avg.toFixed(1)}</Box> : null}
+            {translate('후기')} {count}{rated > 0 ? <Box component="span" sx={{ ml: 1, color: '#e8a317', fontWeight: 800 }}>★ {avg.toFixed(1)}</Box> : null}
           </Typography>
           <Iconify icon={open ? 'eva:arrow-ios-upward-fill' : 'eva:arrow-ios-downward-fill'} width={20} />
         </Stack>
         <Collapse in={open} unmountOnExit>
           <Box sx={{ pb: 2 }}>
-            {count > 0 && <Stack direction="row" justifyContent="flex-end">{writeButton({ sx: { mb: 0.5 } })}</Stack>}
+            {count > 0 && (
+              <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ gap: 1, mb: 0.5 }}>
+                <Stack spacing={0.25}>{subLinks('left')}{ratedNote}</Stack>
+                {writeButton()}
+              </Stack>
+            )}
             {toolbar}
             {listNode}
           </Box>
@@ -235,7 +280,7 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
       <>
         <Box id="product-reviews" onClick={() => setOpen(true)} sx={{ mt: 2, py: 1.5, borderTop: '1px solid #000', borderBottom: '1px solid #000', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}>
           <Typography sx={{ fontSize: 11, letterSpacing: 3, textTransform: 'uppercase', fontWeight: 700 }}>
-            Reviews {count}{count > 0 ? ` — ${avg.toFixed(1)}` : ''}
+            Reviews {count}{rated > 0 ? ` — ${avg.toFixed(1)}` : ''}
           </Typography>
           <Typography sx={{ fontSize: 11, letterSpacing: 3, textTransform: 'uppercase' }}>{count > 0 ? 'Read →' : 'Write →'}</Typography>
         </Box>
@@ -245,15 +290,20 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
             <IconButton onClick={() => setOpen(false)} size="small"><Iconify icon="eva:close-fill" /></IconButton>
           </Stack>
           {count > 0 && (
-            <Stack direction="row" alignItems="baseline" spacing={1.5} sx={{ borderBottom: '1px solid #000', pb: 2 }}>
-              <Typography sx={{ fontSize: 40, fontWeight: 900, lineHeight: 1 }}>{avg.toFixed(1)}</Typography>
-              <Typography sx={{ fontSize: 12, letterSpacing: 2 }}>/ 5 · {count}</Typography>
+            <Stack spacing={0.5} sx={{ borderBottom: '1px solid #000', pb: 2 }}>
+              {rated > 0 ? (
+                <Stack direction="row" alignItems="baseline" spacing={1.5}>
+                  <Typography sx={{ fontSize: 40, fontWeight: 900, lineHeight: 1 }}>{avg.toFixed(1)}</Typography>
+                  <Typography sx={{ fontSize: 12, letterSpacing: 2 }}>/ 5 · {count}</Typography>
+                </Stack>
+              ) : <Typography sx={{ fontSize: 12, letterSpacing: 2 }}>{count}</Typography>}
+              {ratedNote}
             </Stack>
           )}
           {photoStrip}
           {toolbar}
           {listNode}
-          <Box sx={{ mt: 2 }}>{count > 0 && writeButton({ sx: { width: '100%' } })}</Box>
+          <Stack spacing={1} sx={{ mt: 2 }}>{count > 0 && writeButton({ sx: { width: '100%' } })}{count > 0 && subLinks()}</Stack>
         </Drawer>
         {dialogs}
       </>
@@ -267,9 +317,11 @@ export default function ProductDetailsReview({ product, variant = 'full', defaul
       {count > 0 ? (
         <Stack alignItems="center" spacing={1.5} sx={{ mb: 2 }}>
           <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 2.5, py: 0.75, borderRadius: 999, bgcolor: '#fff0f0', color: accent, fontWeight: 800, fontSize: 18 }}>
-            {avg.toFixed(1)} <Rating value={avg} precision={0.1} readOnly size="small" sx={{ color: accent }} /> · {count}
+            {rated > 0 && <>{avg.toFixed(1)} <Rating value={avg} precision={0.1} readOnly size="small" sx={{ color: accent }} /> · </>}{count}
           </Box>
+          {ratedNote}
           {writeButton()}
+          {subLinks()}
         </Stack>
       ) : empty}
       {photoStrip}

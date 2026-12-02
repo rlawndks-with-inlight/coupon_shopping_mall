@@ -9,6 +9,7 @@ import { useLocales } from 'src/locales';
 import { useSettingsContext } from 'src/components/settings';
 import { daysLeft, productPath } from 'src/utils/review';
 import ReviewWriteDialog from './ReviewWriteDialog';
+import ReviewHiddenNotice from './ReviewHiddenNotice';
 
 // 주문내역 한 줄의 후기 버튼. 상태는 서버 판정(product-reviews/writable)의 line 을 그대로 받는다.
 //   writable → 「후기 쓰기」(+ 마감 7일 안이면 D-n)
@@ -45,11 +46,7 @@ export default function ReviewWriteButton({ line, onDone, sx, guest }) {
   }
   if (line.state === 'written' || (line.state === 'canceled' && line.review_id)) {
     if (line.review_hidden) {
-      return (
-        <Typography variant="caption" sx={{ color: 'text.disabled', ...sx }}>
-          {line.review_hidden === '주문 취소' ? translate('취소된 주문의 후기는 표시되지 않습니다.') : translate('숨김 처리된 후기입니다.')}
-        </Typography>
-      );
+      return <ReviewHiddenNotice reason={line.review_hidden} hiddenAt={line.review_hidden_at} sx={sx} compact />;
     }
     // 비회원은 상품 화면에서 '내 후기'를 알아볼 방법이 없다 — 이 자리에서 고치고(기간 안) 지운다.
     if (guest && line.review) {
@@ -80,6 +77,10 @@ export default function ReviewWriteButton({ line, onDone, sx, guest }) {
         {translate('후기 작성 완료')}
       </Button>
     );
+  }
+  // 같은 주문 상품에 받은 분(또는 주문한 분)이 먼저 후기를 썼다 — 한 줄에 1건.
+  if (line.state === 'taken') {
+    return <Typography variant="caption" sx={{ color: 'text.disabled', ...sx }}>{translate('이 주문에는 이미 다른 분이 후기를 썼습니다.')}</Typography>;
   }
   return null;
 }

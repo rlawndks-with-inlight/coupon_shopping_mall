@@ -28,9 +28,11 @@ ReviewWriteDialog.propTypes = {
   onDone: PropTypes.func,
   accent: PropTypes.string,
   guest: PropTypes.object,    // 비회원: { buyer_phone, password } — 비회원 주문조회가 방금 쓴 값
+  recipient: PropTypes.object, // 받은 분: { invoice, phone } — 「후기 쓰기」 창의 「선물받은 분」이 방금 확인한 값
+  openProductId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]), // 누구나 쓰기(주문 없이): 상품 id
 };
 
-export default function ReviewWriteDialog({ open, onClose, line, review, onDone, accent, guest }) {
+export default function ReviewWriteDialog({ open, onClose, line, review, onDone, accent, guest, recipient, openProductId }) {
   const { translate } = useLocales();
   const { themeDnsData } = useSettingsContext();
   const settings = reviewSettings(themeDnsData);
@@ -78,12 +80,14 @@ export default function ReviewWriteDialog({ open, onClose, line, review, onDone,
       urls = [...urls, ...ok];
     }
     const body = { scope, content: text, images: JSON.stringify(urls.slice(0, settings.max_images)) };
-    // 비회원은 매 요청에 전화번호+주문비밀번호를 같이 보내 서버가 그 주문의 주인인지 다시 확인한다.
-    const base = guest ? 'product-reviews/guest' : 'product-reviews';
-    const extra = guest ? { guest } : {};
-    const result = review?.id
-      ? await apiManager(base, 'update', { ...body, ...extra, id: review.id })
-      : await apiManager(base, 'create', { ...body, ...extra, order_id: line?.order_id });
+    // 비회원은 매 요청에 전화번호+주문비밀번호를, 받은 분은 송장번호+휴대폰 번호를 같이 보내
+    // 서버가 그 주문의 주인(받은 사람)인지 다시 확인한다.
+    const base = recipient ? 'product-reviews/recipient' : guest ? 'product-reviews/guest' : 'product-reviews';
+    const extra = recipient ? { recipient } : guest ? { guest } : {};
+    let result;
+    if (review?.id) result = await apiManager(base, 'update', { ...body, ...extra, id: review.id });
+    else if (openProductId && !line?.order_id) result = await apiManager('product-reviews/open', 'create', { ...body, product_id: openProductId });
+    else result = await apiManager(base, 'create', { ...body, ...extra, order_id: line?.order_id });
     setBusy(false);
     if (result) {
       toast.success(translate(review?.id ? '후기를 수정했어요.' : '후기가 등록됐어요.'));
@@ -108,6 +112,13 @@ export default function ReviewWriteDialog({ open, onClose, line, review, onDone,
               {optionText && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{translate('구매 옵션')}: {optionText}</Typography>}
             </Box>
           </Stack>
+        )}
+
+        {/* 누구나 쓰기(③)로 주문 없이 쓸 때: 구매했다면 주문내역에서 쓰는 편이 낫다는 것을 먼저 알린다. */}
+        {openProductId && !line?.order_id && !review?.id && (
+          <Typography variant="body2" sx={{ mb: 2, p: 1.25, borderRadius: 1.5, bgcolor: 'info.lighter', color: 'text.primary' }}>
+            {translate('구매 확인 없이 쓰는 후기입니다. 별점 평균에는 들어가지 않고, 나중에 주문을 확인하면 「구매 확인」이 붙습니다.')}
+          </Typography>
         )}
 
         {settings.notice && (

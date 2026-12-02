@@ -38,6 +38,9 @@ import {
 
 import ManagerLayout from 'src/layouts/manager/ManagerLayout'
 import styled from 'styled-components'
+import { REVIEW_SCOPE_DEFAULT, REVIEW_SCOPE_LABELS, REVIEW_SCOPES, reviewSettings as 후기설정값 } from 'src/utils/review'
+import { ReviewPolicyBody } from 'src/components/elements/shop/review/ReviewPolicyDialog'
+import { 고객센터번호표시 } from 'src/utils/cs-phone'
 import { createDefaultManagerObj } from 'src/data/manager-data'
 import { toast } from 'react-hot-toast'
 import { useModal } from 'src/components/dialog/ModalProvider'
@@ -1626,6 +1629,27 @@ const DefaultSetting = () => {
                 기본값·상한은 src/utils/review.js(프론트)·utils.js/review-policy.js(백엔드)와 같다. */}
             {currentTab == 9 && (
               <>
+                {/* 후기 쓸 수 있는 사람(2026-12-02) — 기본은 ②. 값은 src/utils/review.js·utils.js/review-policy.js 와 같다. */}
+                <Grid item xs={12}>
+                  <Card sx={{ p: 2 }}>
+                    <Stack spacing={1}>
+                      <Typography variant='subtitle2'>후기 쓸 수 있는 사람</Typography>
+                      <RadioGroup row value={REVIEW_SCOPES.includes(item?.setting_obj?.review_scope) ? item.setting_obj.review_scope : REVIEW_SCOPE_DEFAULT}
+                        onChange={e => setItem({ ...item, ['setting_obj']: { ...item?.setting_obj, ['review_scope']: e.target.value } })}>
+                        {REVIEW_SCOPES.map((v) => (
+                          <FormControlLabel key={v} value={v} control={<Radio />}
+                            label={REVIEW_SCOPE_LABELS[v] + (v === REVIEW_SCOPE_DEFAULT ? ' (기본)' : '')} />
+                        ))}
+                      </RadioGroup>
+                      <Typography variant='caption' sx={{ color: 'text.secondary', whiteSpace: 'pre-line' }}>
+                        {{
+                          receiver: '산 손님에 더해, 주문한 분이 보낸 상품을 받은 분도 씁니다. 받은 분은 상품 화면의 「후기 쓰기」에서 「선물받은 분」을 골라 송장번호와 휴대폰 번호로 확인합니다. 주문 상품 하나에 후기는 1건이고 먼저 쓴 분의 후기가 남습니다. 송장번호를 입력하지 않은 주문은 받은 분이 쓸 수 없습니다.',
+                          open: '로그인한 회원이면 사지 않아도 씁니다. 산 손님·받은 분의 후기에는 「구매 확인」이 붙고, 별점 평균과 BEST 는 「구매 확인」 후기만으로 정합니다. 구매 확인 없이 쓴 후기도 나중에 주문을 확인하면 「구매 확인」이 붙습니다.\n회원가입에 휴대폰 인증이 없어 한 사람이 여러 계정으로 쓸 수 있습니다. 후기관리에서 「확인 안 됨」 후기를 자주 살펴봐 주세요.',
+                        }[REVIEW_SCOPES.includes(item?.setting_obj?.review_scope) ? item.setting_obj.review_scope : REVIEW_SCOPE_DEFAULT]}
+                      </Typography>
+                    </Stack>
+                  </Card>
+                </Grid>
                 <Grid item xs={12} md={6}>
                   <Card sx={{ p: 2, height: '100%' }}>
                     <Stack spacing={1.5}>
@@ -1717,6 +1741,38 @@ const DefaultSetting = () => {
                         후기 작성 창 위에 그대로 보입니다. 300자까지. 비우면 안 보입니다.
                       </Typography>
                     </Stack>
+                  </Card>
+                </Grid>
+                {/* 「후기 운영 안내」 — 전자상거래법 제21조의4(2026-10-22 본격 적용). 위 설정으로 자동으로 만들고,
+                    BEST 기준·추가 숨김 기준만 가맹점이 적는다. 손님 화면 후기 영역의 「후기 운영 안내」에 그대로 보인다. */}
+                <Grid item xs={12} md={6}>
+                  <Card sx={{ p: 2, height: '100%' }}>
+                    <Stack spacing={1.5}>
+                      <Typography variant='subtitle2'>후기 운영 안내에 덧붙일 글</Typography>
+                      <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                        후기를 게시하는 몰은 누가 쓸 수 있는지, 별점 계산 방법, BEST 를 고르는 기준, 숨기는 기준, 이의 제기 방법을 손님에게 밝혀야 합니다(전자상거래법 제21조의4). 오른쪽 안내는 위 설정으로 자동으로 만들어지고, 손님 화면 후기 영역의 「후기 운영 안내」를 누르면 보입니다.
+                      </Typography>
+                      <TextField label='BEST 후기 고르는 기준' multiline minRows={3} inputProps={{ maxLength: 500 }}
+                        value={item?.setting_obj?.review_best_criteria ?? ''}
+                        placeholder='예: 상품을 2주 이상 써 보고 장단점을 함께 적은 후기, 실제 사용 사진이 있는 후기를 고릅니다.'
+                        onChange={e => setItem({ ...item, ['setting_obj']: { ...item?.setting_obj, ['review_best_criteria']: e.target.value } })} />
+                      <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                        비우면 기본 문장이 들어갑니다. 「도움이 되는 후기」처럼 막연한 말보다 무엇을 보고 고르는지 적어 주세요. 500자까지.
+                      </Typography>
+                      <TextField label='추가 숨김 기준' multiline minRows={2} inputProps={{ maxLength: 500 }}
+                        value={item?.setting_obj?.review_hide_criteria ?? ''}
+                        placeholder='예: 다른 쇼핑몰 주소나 연락처를 적은 후기'
+                        onChange={e => setItem({ ...item, ['setting_obj']: { ...item?.setting_obj, ['review_hide_criteria']: e.target.value } })} />
+                      <Typography variant='caption' sx={{ color: 'text.secondary' }}>
+                        기본 숨김 기준(욕설·비방, 개인정보 노출, 광고·홍보, 상품과 관계없는 내용, 같은 내용 반복, 법을 어기는 내용) 말고 더 있으면 적습니다. 별점이 낮다는 이유로는 숨길 수 없습니다.
+                      </Typography>
+                    </Stack>
+                  </Card>
+                </Grid>
+                <Grid item xs={12} md={6}>
+                  <Card sx={{ p: 2, height: '100%' }}>
+                    <Typography variant='subtitle2' sx={{ mb: 1.5 }}>손님에게 보이는 「후기 운영 안내」 미리보기</Typography>
+                    <ReviewPolicyBody settings={후기설정값(item)} csPhone={고객센터번호표시(item)} dense />
                   </Card>
                 </Grid>
               </>

@@ -22,7 +22,7 @@ const TONES = {
 const LONG = 220;
 
 ReviewItem.propTypes = { review: PropTypes.object };
-function ReviewItem({ review, variant, own, canEdit, onEdit, onDelete, onPhoto, onVote }) {
+function ReviewItem({ review, variant, own, canEdit, onEdit, onDelete, onPhoto, onVote, showVerified, onVerify }) {
   const { translate } = useLocales();
   const { setModal } = useModal();
   const [expanded, setExpanded] = useState(false);
@@ -61,6 +61,12 @@ function ReviewItem({ review, variant, own, canEdit, onEdit, onDelete, onPhoto, 
             {Number(review?.is_best) === 1 && <Chip label="BEST" size="small" color={variant === 'pastel' ? 'error' : 'default'}
               sx={{ height: 20, fontWeight: 800, fontSize: 11, ...(variant === 'panel' ? { bgcolor: '#111', color: '#fff', borderRadius: 0 } : {}) }} />}
             {stars}
+            {/* 「구매 확인」 — 누구나 쓰기(③) 몰에서만 구분해 보인다(①②는 모든 후기가 구매·수령 확인 후기다). */}
+            {showVerified && Number(review?.verified) === 1 && (
+              <Chip label={translate('구매 확인')} size="small" variant="outlined" color="success"
+                icon={<Iconify icon="material-symbols:check-circle-outline" width={14} />}
+                sx={{ height: 20, fontSize: 11, fontWeight: 700, ...(variant === 'panel' ? { borderRadius: 0 } : {}) }} />
+            )}
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
               {review?.writer}{review?.created_at ? ` · ${dateOnly(review.created_at)}` : ''}
             </Typography>
@@ -103,7 +109,13 @@ function ReviewItem({ review, variant, own, canEdit, onEdit, onDelete, onPhoto, 
             </Typography>
           )}
           {own && (
-            <Stack direction="row" spacing={0.5} sx={{ mt: 0.5 }}>
+            <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.5 }}>
+              {/* 구매 확인 없이 쓴 내 후기 — 나중에 주문을 확인하면 「구매 확인」이 붙는다. */}
+              {onVerify && Number(review?.verified) !== 1 && (
+                <Button size="small" variant="outlined" color="inherit" onClick={() => onVerify(review)} sx={{ fontSize: 12, py: 0.25, mr: 0.5 }}>
+                  {translate('구매 확인하기')}
+                </Button>
+              )}
               {canEdit && (
                 <IconButton size="small" onClick={() => onEdit?.(review)} aria-label={translate('후기 수정')}>
                   <Iconify icon="material-symbols:edit-outline" width={18} />
@@ -137,9 +149,11 @@ ProductDetailsReviewList.propTypes = {
   onPhoto: PropTypes.func,
   onVote: PropTypes.func,
   emptyText: PropTypes.node,
+  showVerified: PropTypes.bool,
+  onVerify: PropTypes.func,
 };
 
-export default function ProductDetailsReviewList({ content = [], variant = 'full', user, total = 0, page = 1, pageSize = 10, onPageChange, onEdit, onDelete, onPhoto, onVote, emptyText }) {
+export default function ProductDetailsReviewList({ content = [], variant = 'full', user, total = 0, page = 1, pageSize = 10, onPageChange, onEdit, onDelete, onPhoto, onVote, emptyText, showVerified = false, onVerify }) {
   const pages = Math.max(1, Math.ceil((Number(total) || 0) / (Number(pageSize) || 10)));
   const now = Date.now();
   return (
@@ -148,7 +162,7 @@ export default function ProductDetailsReviewList({ content = [], variant = 'full
       {content.map((review) => {
         const own = user?.id > 0 && Number(review?.user_id) === Number(user.id);
         const canEdit = own && review?.editable_until && new Date(review.editable_until).getTime() > now;
-        return <ReviewItem key={review.id} review={review} variant={variant} own={own} canEdit={!!canEdit} onEdit={onEdit} onDelete={onDelete} onPhoto={onPhoto} onVote={onVote} />;
+        return <ReviewItem key={review.id} review={review} variant={variant} own={own} canEdit={!!canEdit} onEdit={onEdit} onDelete={onDelete} onPhoto={onPhoto} onVote={onVote} showVerified={showVerified} onVerify={onVerify} />;
       })}
       {pages > 1 && (
         <Stack alignItems="center" sx={{ my: 2.5 }}>

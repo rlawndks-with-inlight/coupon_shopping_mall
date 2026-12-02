@@ -128,7 +128,7 @@ if (백엔드있음) {
     const route3 = 주석제거(readFileSync(BACK_ROOT + 'routes/product_review.route.js', 'utf8'));
     const idx3 = readFileSync(BACK_ROOT + 'index.js', 'utf8');
     t('백엔드도 allow_guest 기본 켜짐', /review_allow_guest === ''\) \? true/.test(back3));
-    t('비회원 판정은 guest 플래그일 때만 소유 검사를 건너뛴다', /if \(!guest && \(!\(Number\(userId\) > 0\)/.test(back3));
+    t('비회원·받은 분 판정은 그 플래그일 때만 소유 검사를 건너뛴다', /if \(!guest && !recipient && \(!\(Number\(userId\) > 0\)/.test(back3));
     t('비회원은 회원 주문에 못 쓴다', /if \(Number\(trx\?\.user_id\) > 0\) return \{ ok: false, state: 'not_owner'/.test(back3));
     t('비회원 본인 확인 = 전화번호+주문비밀번호+이 몰+비회원 주문', /guestTrxIds/.test(ctrl3) && /orderPasswordCandidates\(password\)/.test(ctrl3) && /\(user_id IS NULL OR user_id<=0\)/.test(ctrl3));
     t('비회원 작성·수정·삭제가 모두 주문 확인을 거친다', (ctrl3.match(/guestTrxIds\(brandId, guestCred\(req\)\)/g) || []).length >= 3);
@@ -136,6 +136,57 @@ if (백엔드있음) {
     t('비회원 경로가 /:id 앞에 있다', route3.indexOf("'/guest/writable'") > -1 && route3.indexOf("'/guest/:id'") < route3.indexOf("'/:id'"));
     t('비회원 후기 경로에 횟수 제한', /app\.use\('\/api\/product-reviews\/guest', guestReviewLimiter\)/.test(idx3));
     t('비회원 후기 마이그레이션 ④ 가 있다', existsSync(BACK_ROOT + 'migrations/2026-10-29_product_reviews_guest.sql'));
+}
+
+// ── 후기 쓸 수 있는 사람·선물받은 분 후기·나중 구매 확인·운영 안내(2026-12-02) ─────────────
+// [왜] 가맹점이 「구매자+선물받은 분」(기본)·「누구나」 중에서 고른다(「구매자만」은 사장님 결정으로 뺐다). 두 벌의 기본값이 어긋나면 「후기 쓰기」 창에 「선물받은 분」이
+//      있는데 서버가 거절한다. ③의 확인 안 된 후기가 별점 평균·BEST 에 섞이면 결정(평균은 구매 확인만)이 깨진다.
+//      전자상거래법 제21조의4(2026-10-22 본격 적용) — 후기 운영 안내를 후기 화면에서 열 수 있어야 하고, 숨김 사유를 작성자에게 보여야 한다.
+{
+    const 기본범위 = (src) => src.match(/REVIEW_SCOPE_DEFAULT = '(\w+)'/)?.[1];
+    const 범위목록 = (src) => src.match(/REVIEW_SCOPES = \[([^\]]+)\]/)?.[1]?.replace(/\s/g, '');
+    t('프론트 기본 범위는 receiver(구매자+받은 분)', 기본범위(front) === 'receiver');
+    t('프론트가 review_scope 를 읽는다', /review_scope/.test(front));
+    t('후기 운영 안내 내용이 4가지(쓸 수 있는 분·별점과 정렬·숨김 기준과 게시 기간·숨김 알림과 이의 제기)', ['후기를 쓸 수 있는 분', '별점과 정렬', '숨김·삭제 기준과 게시 기간', '숨김 알림과 이의 제기'].every((x) => front.includes(`'${x}'`)));
+    const pd = 주석제거(읽기('src/views/@dashboard/e-commerce/details/ProductDetailsReview.js'));
+    t('후기 영역에서 「후기 운영 안내」를 연다', /<ReviewPolicyDialog /.test(pd) && /setPolicyOpen\(true\)/.test(pd));
+    // 2026-12-02 「후기 쓰기」 하나로 합침: 비로그인·쓸 주문 없음이면 페이지 이동 없이 「후기 쓰기」 창(회원·비회원·선물받은 분)
+    const 시작 = 주석제거(읽기('src/components/elements/shop/review/ReviewStartDialog.js'));
+    t('후기 쓰기는 하나, 비로그인이면 창을 연다(페이지 이동 없음)', /<ReviewStartDialog /.test(pd) && /setStart\(\{ open: true, tab: 'member'/.test(pd) && !/router\.push\('\/shop\/auth\/order-check'\)/.test(pd));
+    t('창의 「선물받은 분」은 ②·③ 몰에서만, 「비회원」은 비회원 후기 허용 몰에서만', /if \(allowsRecipient\(settings\)\) tabs\.push\(\['recipient'/.test(시작) && /if \(settings\.allow_guest\) tabs\.push\(\['guest'/.test(시작));
+    t('창 안에서 로그인한다(login 호출)', /await login\(/.test(시작));
+    t('별점은 평균에 들어간 후기가 있을 때만 그린다(rated)', /rated > 0 && <Rating/.test(pd));
+    t('숨긴 내 후기에 사유·이의 제기 안내(my_hidden)', /list\?\.my_hidden/.test(pd));
+    const notice = 읽기('src/components/elements/shop/review/ReviewHiddenNotice.js');
+    t('숨김 안내에 고객센터 번호', /고객센터번호표시/.test(notice));
+    const 관리 = 주석제거(읽기('src/pages/manager/products/reviews.js'));
+    t('관리자 숨김 사유는 공개한 기준 목록에서만(자유 입력 없음)', /REVIEW_HIDE_REASONS/.test(관리) && !/'기타'/.test(관리));
+    t('기본설정 후기설정 탭이 review_scope 를 저장한다', /\['review_scope'\]: e\.target\.value/.test(설정));
+    const 사전 = 읽기('src/locales/langs/en.js');
+    t('영어 사전에 운영 안내 문구', /"후기 운영 안내":/.test(사전) && /"비회원":/.test(사전) && /"선물받은 분":/.test(사전));
+    if (백엔드있음) {
+        const back4 = readFileSync(BACK_ROOT + 'utils.js/review-policy.js', 'utf8');
+        const ctrl4 = 주석제거(readFileSync(BACK_ROOT + 'controllers/product_review.controller.js', 'utf8'));
+        const route4 = 주석제거(readFileSync(BACK_ROOT + 'routes/product_review.route.js', 'utf8'));
+        const idx4 = readFileSync(BACK_ROOT + 'index.js', 'utf8');
+        t('백엔드 기본 범위도 receiver', 기본범위(back4) === 'receiver');
+        t('범위 목록이 두 벌에서 같다', 범위목록(front) && 범위목록(front) === 범위목록(back4));
+        t('받은 분 확인 = 이 몰 + 송장번호 + 받은 분 휴대폰(복호화 비교)', /invoice_num/.test(ctrl4) && /decPii\(r\.receiver_phone\)/.test(ctrl4));
+        t('받은 분 작성·수정·삭제가 모두 송장 확인을 거친다', (ctrl4.match(/recipientTrxIds\(brandId, recipientCred\(req\)\)/g) || []).length >= 3);
+        t('비회원 주문자는 받은 분 후기를 고치지 못한다', /row\.write_via === 'recipient'\) return \{ error: '리뷰를 찾을 수 없습니다\.' \}/.test(ctrl4));
+        t('요약·상품 평균은 확인 안 된 후기를 뺀다', /ratedExtraSql\(table_name, sc\)/.test(ctrl4)
+            && /ratedExtraSql\('product_reviews'/.test(readFileSync(BACK_ROOT + 'controllers/product.controller.js', 'utf8')));
+        // 2026-12-02 실저장 시험에서 잡음: write_via='open' 은 예전 후기(NULL)에서 NULL → NOT(...) 이 예전 후기를 통째로 뺐다.
+        t('확인 안 된 후기 조건은 NULL 안전 비교(<=>) — 예전 후기(write_via NULL)가 빠지지 않게', /write_via <=> 'open'/.test(back4) && !/write_via='open' AND \$\{alias\}\.order_id IS NULL/.test(back4)
+            && /write_via <=> 'open' AND product_reviews\.order_id IS NULL/.test(readFileSync(BACK_ROOT + 'controllers/shop.controller.js', 'utf8')));
+        t('③이 아닌 몰은 확인 안 된 후기를 목록에서 뺀다', /visibleExtraSql\(settings, table_name/.test(ctrl4) && /settings\?\.scope !== 'open'/.test(back4));
+        t('확인 안 된 후기는 BEST 불가', /구매 확인된 후기만 BEST로 지정할 수 있습니다/.test(ctrl4));
+        t('누구나 쓰기는 ③ 몰·로그인 회원만, 1인 1상품', /settings\.scope !== 'open'/.test(ctrl4) && /이미 이 상품에 후기를 쓰셨습니다/.test(ctrl4));
+        t('숨길 때 시각(hidden_at)을 남긴다', /hidden_at=IF\(\?=1, NOW\(\), NULL\)/.test(ctrl4));
+        t('받은 분·구매 확인 경로가 /:id 앞, 횟수 제한', route4.indexOf("'/recipient/:id'") > -1 && route4.indexOf("'/recipient/:id'") < route4.indexOf("'/:id'")
+            && /product-reviews\/recipient', guestReviewLimiter/.test(idx4) && /:id\/verify', guestReviewLimiter/.test(idx4));
+        t('마이그레이션 ⑤ 가 있다', existsSync(BACK_ROOT + 'migrations/2026-12-02_product_reviews_scope.sql'));
+    }
 }
 
 console.log(`\n통과 ${pass} / 실패 ${fail}`);

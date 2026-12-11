@@ -6,7 +6,7 @@ import { BACK_ROOT, FRONT_ROOT, 주석제거 } from './_roots.mjs';
 //   ② 같은 결제에 두 번 보내지 않는다 — 기록 테이블 UNIQUE + INSERT IGNORE.
 //   ③ 알림이 결제를 막지 않는다 — 던지지 않고(try/catch), 기다리지 않는다(setImmediate).
 //   ④ 본사만 — API 는 requireMasterManager, 메뉴는 본사 목록에만.
-//   ⑤ 템플릿 변수는 다섯 개 그대로(카카오 승인 글과 달라지면 발송이 거절된다).
+//   ⑤ 템플릿 변수는 세 개 그대로 + 「주문 확인하기」 단추(링크만 변수). 카카오 승인 글과 달라지면 발송이 거절된다.
 // 백엔드 모듈은 가져오기만 해도 DB 에 붙으므로(config/db-pool) 소스를 읽어서 본다.
 
 let pass = 0, fail = 0;
@@ -69,10 +69,16 @@ t('메뉴는 본사 목록에만 한 번', 위치 > 마스터시작 && 위치 < 
 console.log('⑤ 템플릿');
 const 템플릿 = (모듈원문.match(/export const 새주문템플릿 = \[([\s\S]*?)\]\.join\('\\n'\);/) || [])[1] || '';
 const 변수 = [...템플릿.matchAll(/#\{([^}]+)\}/g)].map((m) => m[1]);
-t('변수는 쇼핑몰명·주문번호·상품명·결제금액·주문일시 다섯 개', JSON.stringify(변수) === JSON.stringify(['쇼핑몰명', '주문번호', '상품명', '결제금액', '주문일시']), JSON.stringify(변수));
+t('변수는 쇼핑몰명·상품명·결제금액 세 개', JSON.stringify(변수) === JSON.stringify(['쇼핑몰명', '상품명', '결제금액']), JSON.stringify(변수));
 t('첫 줄은 [ShopGo] 새 주문 알림', /^\s*'\[ShopGo\] 새 주문 알림',/.test(템플릿));
 const 채움 = 본문(모듈, 'export const 새주문글만들기 = async');
-t('보낼 때 다섯 변수를 다 채운다', ['쇼핑몰명:', '주문번호:', '상품명:', '결제금액:', '주문일시:'].every((k) => 채움.includes(k)));
+t('보낼 때 세 변수를 다 채운다', ['쇼핑몰명:', '상품명:', '결제금액:'].every((k) => 채움.includes(k)));
+t('단추: 이름 고정·링크는 https://#{관리자주소}', /export const 새주문단추 = \{ name: '주문 확인하기', 링크: 'https:\/\/#\{관리자주소\}' \};/.test(모듈원문));
+t('새 주문·시험 발송 모두 단추 링크를 넘긴다', (모듈원문.match(/알림톡보내기\(\{ 받는번호: 설정\.phones, 글, 단추링크 \}\)/g) || []).length === 2 && 채움.includes('관리자주소(brand?.dns)'));
+const 주소식 = 모듈원문.match(/export const 관리자주소 = \(dns\) => \{([\s\S]*?)\n\};/);
+const 관리자주소 = 주소식 ? new Function('dns', 주소식[1]) : () => '';
+t('관리자 주소: 몰 주소 + /manager', 관리자주소('haedam.shopgo.co.kr') === 'haedam.shopgo.co.kr/manager' && 관리자주소('https://Mall.Example.com/') === 'mall.example.com/manager', 관리자주소('haedam.shopgo.co.kr'));
+t('관리자 주소: 몰 주소가 이상하면 샵고 첫 화면', 관리자주소('promised') === 'shopgo.co.kr' && 관리자주소('') === 'shopgo.co.kr' && 관리자주소('a b.com') === 'shopgo.co.kr');
 
 console.log('받을 번호');
 const 식 = (모듈원문.match(/export const 휴대폰인가 = \(v\) => (\/.+?\/)\.test/) || [])[1];

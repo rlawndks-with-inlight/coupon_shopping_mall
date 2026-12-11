@@ -185,6 +185,8 @@ export const navConfig = () => {
             children: [
               { title: '가맹점 신청 관리', path: PATH_MANAGER.merchantApplications },
               { title: '가맹점 현황', path: PATH_MANAGER.merchants },
+              // 새 주문 알림톡 — 본사만 켜고 끈다(2026-12-11). 과금 방식이 정해지기 전이라 가맹점 메뉴에는 넣지 않는다.
+              { title: '새 주문 알림톡', path: '/manager/alimtalk' },
             ],
           },
         ],

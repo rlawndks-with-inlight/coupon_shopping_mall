@@ -730,8 +730,10 @@ const TrxList = () => {
   }
   const onPayCancel = async (item) => {
 
-    let mid = 'chchhh001m';//'fintrtst1m'
-    let shaKey = 'N4COCwG7yR88hkpVEVZydMj7aEZ8Q8p+/kVZIwBpqfJvD+pAEke7a32ytjZXA1RGIgqKjfTSvgfw81EXtM3djA=='//'Lg+QGq2qip/iI2sID1U951W++FLXmFlEM3CvQ8uf7rezi+SE/7ogXUPI1SMQ8chL1VCqOuHgPJLMKOZUTsl17A==' 테스트키
+    // 핀트리 상점 키는 코드에 두지 않는다(손님 브라우저로 그대로 나가고, 저장소가 공개였다 — 2026-12-14 제거).
+    let mid = '';
+    let shaKey = ''
+    if (item.trx_method == 4 && (!mid || !shaKey)) { toast.error('핀트리 결제 취소는 핀트리 가맹점 관리 화면에서 해 주세요.'); return; }
 
     const ymd = new Date().toISOString().split('T')[0].replace(/-/g, '');
     const his = new Date().toISOString().split('T')[1].slice(0, 8).replace(/:/g, '');

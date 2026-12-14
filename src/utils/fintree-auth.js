@@ -26,11 +26,12 @@ const PayProductsByAuthFintree = ({ props }) => {
     // 주문번호는 컴포넌트가 살아있는 동안 고정이어야 한다.
     // 본문에서 매 렌더 재생성하면 PG 로 보낸 ordNo 와 세션·DB 저장값이 어긋난다.
     const [ord_num] = useState(() => makeOrdNum());
-    let mid = 'chchhh001m'//'fintrtst1m' 테스트키
+    // 핀트리 상점 키는 코드에 두지 않는다(손님 브라우저로 그대로 나가고, 저장소가 공개였다 — 2026-12-14 제거).
+    let mid = ''
     //let id = 'hamonyshop', 
     // tid = 'tester', '
     let apiKey = 'pgSettle30y739r82jtd709yOfZ2yK5K'
-    let shaKey = 'N4COCwG7yR88hkpVEVZydMj7aEZ8Q8p+/kVZIwBpqfJvD+pAEke7a32ytjZXA1RGIgqKjfTSvgfw81EXtM3djA=='//'Lg+QGq2qip/iI2sID1U951W++FLXmFlEM3CvQ8uf7rezi+SE/7ogXUPI1SMQ8chL1VCqOuHgPJLMKOZUTsl17A==' 테스트키
+    let shaKey = ''
     //let user = 0;
     //let ver = 0;
 
@@ -109,6 +110,7 @@ const PayProductsByAuthFintree = ({ props }) => {
     }, []);
 
     const handlePayment = () => {
+        if (!mid || !shaKey) { toast.error('이 결제수단은 지금 쓸 수 없습니다. 다른 결제수단을 골라 주세요.'); return; }
 
         if (!scriptLoaded) {
             console.error('결제 스크립트가 로드되지 않았습니다.');

@@ -412,7 +412,7 @@ export const dateMinus = (s_dt, e_dt) => {
   return day
 }
 export const getKakaoInfo = () => {
-  let KAKAO_CLIENT_ID = `73b89581dcdc34aea90a3e61cdc168e2`
+  let KAKAO_CLIENT_ID = `` // 키는 코드에 두지 않는다(2026-12-14 제거, 이 함수는 쓰는 곳이 없다)
   let KAKAO_REDIRECT_URI = `${window.location.origin}`
   let KAKAO_AUTH_URL = ``
   return {

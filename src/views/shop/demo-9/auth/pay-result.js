@@ -34,7 +34,7 @@ const PayResultDemo = (props) => {
   const [paymentResult, setPaymentResult] = useState(null);
   const [productData, setProductData] = useState();
 
-  let shaKey = 'N4COCwG7yR88hkpVEVZydMj7aEZ8Q8p+/kVZIwBpqfJvD+pAEke7a32ytjZXA1RGIgqKjfTSvgfw81EXtM3djA=='
+  let shaKey = ''
 
   const authPayment = async (data) => {
 

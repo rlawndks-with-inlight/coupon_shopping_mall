@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast';
 import { useEffect, useRef, useState } from 'react';
 import { encryptAES256, decryptAES256 } from './encryption';
 import { sha256 } from 'js-sha256'
@@ -35,16 +36,18 @@ const PayProductsByHandFintree = ({ props }) => {
     // 본문에서 매 렌더 재생성하면 PG 로 보낸 값과 서명(pktHash)·저장값이 어긋난다.
     // (기존 타임스탬프 방식은 100ms 해상도라 우연히 같아 보였을 뿐이다)
     const [ord_num] = useState(() => makeOrdNum());
-    let mid = 'hpftsugi1m'
+    // 핀트리 상점 키는 코드에 두지 않는다(손님 브라우저로 그대로 나가고, 저장소가 공개였다 — 2026-12-14 제거).
+    let mid = ''
     //let id = 'hamonyshop', 
     // tid = 'tester', 
     let apiKey = 'pgSettle30y739r82jtd709yOfZ2yK5K'
-    let shaKey = 'ozImAPcI95NDe86AC2k757SAkpN5fFUlwwzr5qsKpXdYONTGHk9/V6xWn0fYeHaipdZEHuK7eVKayLEuMiuUTg=='
+    let shaKey = ''
     //let user = 0;
     //let ver = 0;
 
 
     const handlePayment = async () => {
+        if (!mid || !shaKey) { toast.error('이 결제수단은 지금 쓸 수 없습니다. 다른 결제수단을 골라 주세요.'); return; }
 
         const pay_data = await makePayData([{ ...product_item, groups: select_product_groups }], payData);
         //console.log(pay_data)

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { execSync } from 'child_process';
-import { BACK_ROOT, 주석제거 } from './_roots.mjs';
+import { BACK_ROOT, FRONT_ROOT, 주석제거 } from './_roots.mjs';
 
 // 2026-11-30~12-14 외부 도구(shopgo-client/1.0 등)가 쓴 구멍을 다시 열지 않기 위한 검사.
 //  · 본사 마스터 비밀번호가 공개 GitHub 저장소 코드에 평문으로 있었다 → 코드에 계정·비밀번호를 두지 않는다.
@@ -55,6 +55,23 @@ t('한도 모듈: 기본 5만 행·0 이면 끔', /기본한도 = 50000/.test(�
 const 브랜드 = 읽기('controllers/brand.controller.js');
 const 브랜드목록 = 구간(브랜드, '  list: async', '\n  },\n');
 t('브랜드 목록: 비공개 칸(문자 키·주민번호·메모)을 빼고 준다', /data\.content = data\.content\.map\(공개용브랜드\)/.test(브랜드목록));
+
+// 5) 프론트 코드에 상점 키·비밀 키 금지 — 프론트 코드는 손님 브라우저로 그대로 나간다(핀트리 해시키가 그랬다).
+const 프론트추적 = execSync('git ls-files src next.config.js', { cwd: FRONT_ROOT, encoding: 'utf8' }).split('\n').filter((f) => /\.(js|jsx|ts|tsx|mjs)$/.test(f));
+const 긴키 = [];
+for (const f of 프론트추적) {
+    let s = '';
+    try { s = fs.readFileSync(FRONT_ROOT + f, 'utf8'); } catch { continue; }
+    // 따옴표 안의 80자 넘는 base64 꼴(이미지 data: URI 는 제외)
+    if (/['"`](?!data:)[A-Za-z0-9+/=]{80,}['"`]/.test(s)) 긴키.push(f);
+}
+t('프론트 코드에 80자 넘는 키 꼴 문자열이 없다', 긴키.length === 0, 긴키.join(', '));
+const 설정 = fs.readFileSync(FRONT_ROOT + 'next.config.js', 'utf8');
+t('next.config: Cloudinary 키·시크릿을 브라우저 env 로 넘기지 않는다', !/CLOUDINARY_(KEY|SECRET)\s*:/.test(설정));
+for (const f of ['src/utils/fintree-auth.js', 'src/utils/fintree-hand.js', 'src/pages/manager/orders/trx-cancel/[type].js', 'src/pages/manager/orders/trx/[type].js']) {
+    const s = fs.readFileSync(FRONT_ROOT + f, 'utf8');
+    t(`핀트리 키 비움: ${f}`, /let mid = ''/.test(s) && /let shaKey = ''/.test(s) && /!mid \|\| !shaKey/.test(s));
+}
 
 console.log(`\n통과 ${pass} / 실패 ${fail}`);
 if (fail) process.exit(1);

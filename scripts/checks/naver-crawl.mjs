@@ -32,7 +32,7 @@ if (백엔드있음) {
   const idx = 주석제거(읽기(BACK_ROOT, 'index.js'));
   const 대체 = idx.indexOf("app.use('/api', 쿠키없는조회)");
   const 불일치 = idx.indexOf('[몰 불일치]');
-  const 라우트 = idx.indexOf("app.use('/api', upload.fields");
+  const 라우트 = idx.search(/app\.use\('\/api',[^\n]*\broutes\)/); // 라우트를 붙이는 줄(앞의 미들웨어 이름은 바뀔 수 있다)
   t('백: 쿠키없는조회 를 붙였다', 대체 > 0);
   t('백: 「몰 불일치」 검사보다 앞, 라우트보다 앞', 대체 > 0 && 대체 < 불일치 && 대체 < 라우트);
   const fb = 주석제거(읽기(BACK_ROOT, 'utils.js/dns-fallback.js'));

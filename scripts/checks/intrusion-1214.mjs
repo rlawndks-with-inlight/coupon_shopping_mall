@@ -73,5 +73,14 @@ for (const f of ['src/utils/fintree-auth.js', 'src/utils/fintree-hand.js', 'src/
     t(`핀트리 키 비움: ${f}`, /let mid = ''/.test(s) && /let shaKey = ''/.test(s) && /!mid \|\| !shaKey/.test(s));
 }
 
+// 6) 파일 저장은 관리자 로그인 요청만(로그인 없이 웹셸·SVG 시험 파일이 올라왔다), 몰 주소는 본사만
+const 입구 = 읽기('index.js');
+t('파일 저장: 관리자(레벨 10) 로그인일 때만 디스크에 쓴다', /const 파일받기 = [\s\S]{0,200}checkLevel\(req\.cookies\?\.token, 10\)[\s\S]{0,120}upload\.fields\(imageFieldList\) : 글칸만/.test(입구) && /app\.use\('\/api', 파일받기, sanitizeSvgMiddleware, routes\)/.test(입구));
+t('파일 저장: 그 밖의 요청은 파일을 버린다', /글칸만 = multer\(\{ storage: multer\.memoryStorage\(\), fileFilter: \(req, file, cb\) => cb\(null, false\) \}\)/.test(입구));
+const 업로드 = 읽기('controllers/upload.controller.js');
+t('upload/single: 관리자만', /single: async[\s\S]{0,200}checkLevel\(req\.cookies\?\.token, 10\)\) return lowLevelException/.test(업로드));
+const 브랜드수정 = 구간(브랜드, '  update: async', '\n  },\n');
+t('몰 주소(dns) 변경은 레벨 50만, 겹치면 거절', /Number\(decode_user\?\.level\) < 50\) return lowLevelException/.test(브랜드수정) && /이미 다른 몰이 쓰는 주소입니다/.test(브랜드수정));
+
 console.log(`\n통과 ${pass} / 실패 ${fail}`);
 if (fail) process.exit(1);

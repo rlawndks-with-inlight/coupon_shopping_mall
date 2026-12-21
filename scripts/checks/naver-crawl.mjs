@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readdirSync } from 'fs';
 import { FRONT_ROOT, BACK_ROOT, 백엔드있음, 주석제거 } from './_roots.mjs';
 
 // 네이버 수집 대응(2026-11-23).
@@ -19,8 +19,35 @@ const 읽기 = (root, p) => readFileSync(root + p, 'utf8').replace(/\r/g, '');
 
 // ① 프론트 머리말
 const ax = 주석제거(읽기(FRONT_ROOT, 'src/utils/axios.js'));
-t('axios: X-Shop-Dns 를 기본값에 넣는다', /axios\.defaults\.headers\.common\['X-Shop-Dns'\]\s*=/.test(ax));
-t('axios: instance 를 만들기 전에 넣는다', ax.indexOf("headers.common['X-Shop-Dns']") < ax.indexOf('axios.create('));
+// 12/21: 기본값에 넣었더니 바깥 주소(Cloudinary) 요청에도 실려 한 달 동안 모든 몰 사진 업로드가 막혔다 → 우리 서버 요청에만.
+t('axios: X-Shop-Dns 를 우리 서버 요청에만 붙인다(인터셉터 + 우리서버요청인가)', /if \(우리서버요청인가\(config, window\.location\.href, HOST_API_KEY\)\) \{\s*\n\s*config\.headers = config\.headers \|\| \{\};\s*\n\s*config\.headers\['X-Shop-Dns'\] = 몰주소;/.test(ax));
+t('axios: 기본 axios 와 instance 세 개 모두에 단다', /\n몰주소머리말달기\(axios\);/.test(ax) && (ax.match(/몰주소머리말달기\(axios\.create\(/g) || []).length === 3 && (ax.match(/axios\.create\(/g) || []).length === 3);
+// 전역 기본값 머리말 금지 — 프론트 어디에서도(바깥 주소 요청에 실린다)
+const 기본값머리말 = [];
+const 훑기 = (dir) => { for (const e of readdirSync(FRONT_ROOT + dir, { withFileTypes: true })) { const p = dir + '/' + e.name; if (e.isDirectory()) 훑기(p); else if (/\.(js|jsx|ts|tsx)$/.test(e.name) && /axios[A-Za-z]*\.defaults\.headers/.test(주석제거(읽기(FRONT_ROOT, p)))) 기본값머리말.push(p); } };
+훑기('src');
+t('어디서도 axios 기본값(defaults.headers)에 머리말을 넣지 않는다', 기본값머리말.length === 0);
+const 판정식 = 읽기(FRONT_ROOT, 'src/utils/own-request.js').match(/export const 우리서버요청인가 = \(config, 지금주소, api주소 = ''\) => \{([\s\S]*?)\n\};/);
+const 우리서버 = 판정식 ? new Function('config', '지금주소', 'api주소', 판정식[1]) : () => null;
+const 몰 = 'https://forsmall.shopgo.co.kr/manager/products/edit/1';
+t('판정: 우리 API(상대 주소·같은 호스트·api 주소)는 붙인다', 우리서버({ url: '/api/products' }, 몰, '') === true && 우리서버({ url: '/api/x', baseURL: 'https://forsmall.shopgo.co.kr' }, 몰, '') === true
+  && 우리서버({ url: 'https://api.shopgo.co.kr/api/x' }, 몰, 'https://api.shopgo.co.kr') === true && 우리서버({ url: '/api/x' }, 몰, 'https://api.shopgo.co.kr') === true);
+t('판정: 바깥 주소(Cloudinary·cashes·다른 몰)는 안 붙인다', 우리서버({ url: 'https://api.cloudinary.com/v1_1/x/image/upload' }, 몰, '') === false
+  && 우리서버({ url: 'https://api.cashes.co.kr/api/v1/viss/request' }, 몰, 'https://api.shopgo.co.kr') === false
+  && 우리서버({ url: '//evil.example.com/a' }, 몰, '') === false && 우리서버({ url: 'https://haedam.shopgo.co.kr/api/x' }, 몰, '') === false);
+t('판정: 주소를 못 읽으면 붙이지 않는다', 우리서버({ url: '/api/x' }, 'not a url', '') === false);
+// X-Shop-Dns 는 axios 기본값이라 axios 로 보내는 **바깥 주소** 요청에도 붙는다. Cloudinary 는 이 머리말을 허용하지 않아
+// 브라우저가 업로드를 막았다(11/23~12/21 모든 몰 사진 업로드 실패). 바깥 주소는 fetch 로, axios 는 우리 API 만.
+const 업로드 = 주석제거(읽기(FRONT_ROOT, 'src/utils/api.js'));
+const 업로드함수 = 업로드.slice(업로드.indexOf('const uploadFileByCloudinary'), 업로드.indexOf('const multipleFileUploadByCloudinary'));
+t('Cloudinary 업로드는 axios 가 아니라 fetch(우리 머리말이 실리지 않게)', /await fetch\(`\$\{process\.env\.CLOUDINARY_URL\}/.test(업로드함수) && !/axios/.test(업로드함수));
+t('Cloudinary 업로드 실패(4xx·url 없음)는 false — 상품 저장이 실패를 알아챈다', /if \(!res\.ok \|\| !data\?\.url\)/.test(업로드함수) && /return false;/.test(업로드함수));
+const 바깥axios = [];
+for (const f of ['src/utils/api.js', 'src/views/manager/react-quill.js', 'src/components/elements/shop/review/ReviewWriteDialog.js', 'src/views/manager/main_obj/setting.js']) {
+  const s = 주석제거(읽기(FRONT_ROOT, f));
+  if (/axios[A-Za-z]*\.(get|post|put|delete)\(\s*[`'"]https?:\/\//.test(s) || /axios[A-Za-z]*\.(get|post|put|delete)\(\s*`\$\{process\.env\.CLOUDINARY/.test(s)) 바깥axios.push(f);
+}
+t('사진 올리는 화면들에 바깥 주소로 가는 axios 요청이 없다', 바깥axios.length === 0);
 t('axios: 접속몰주소 로 정한다', /접속몰주소\(window\.location\.host\)/.test(ax));
 const sc = 주석제거(읽기(FRONT_ROOT, 'src/components/settings/SettingsContext.js'));
 t('몰 정보 조회도 같은 함수(접속몰주소)', /const dnsHost = 접속몰주소\(window\.location\.host\)/.test(sc) && /\/api\/domain\?dns=\$\{dnsHost\}/.test(sc));

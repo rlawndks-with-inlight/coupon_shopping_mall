@@ -257,14 +257,24 @@ export const uploadFilesByManager = async (params) => {// 관리자 파일 여�
     let result = await multipleFileUploadByCloudinary(images);
     return result;
 }
+// Cloudinary 업로드는 axios 가 아니라 fetch 로 보낸다(2026-12-21).
+//   axios 기본값에 실린 우리 머리말(X-Shop-Dns, src/utils/axios.js)이 Cloudinary 요청에도 붙으면
+//   Cloudinary 가 허용하는 머리말 목록에 없어 브라우저가 요청을 막는다(CORS 「Failed to fetch」).
+//   11/23 배포(40556bd4)부터 12/21 까지 모든 몰의 사진 업로드가 이렇게 실패했다(포스몰 상품 사진으로 발견).
+//   우리 서버가 아닌 곳으로 가는 요청에는 우리 머리말·쿠키를 싣지 않는다.
 const uploadFileByCloudinary = async (file) => {
     try {
         let formData = new FormData();
         formData.append("file", file);
         formData.append('upload_preset', process.env.CLOUDINARY_PRESET); // Cloudinary 대시보드에서 설정
-        let result = await axios.post(`${process.env.CLOUDINARY_URL}/${process.env.CLOUDINARY_NAME}/image/upload`, formData);
-        result.data.url = result.data.url.replaceAll('http://', 'https://')
-        return result?.data;
+        const res = await fetch(`${process.env.CLOUDINARY_URL}/${process.env.CLOUDINARY_NAME}/image/upload`, { method: 'POST', body: formData });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.url) {
+            console.log('Cloudinary 업로드 실패', res.status, data?.error?.message);
+            return false;
+        }
+        data.url = String(data.url).replaceAll('http://', 'https://');
+        return data;
     } catch (err) {
         console.log(err);
         return false;

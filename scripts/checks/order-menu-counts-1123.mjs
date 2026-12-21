@@ -58,15 +58,21 @@ if (!백엔드있음) {
   const 길 = 읽기(BACK_ROOT, 'routes/transaction.route.js');
   const 주문 = 읽기(BACK_ROOT, 'controllers/transaction.controller.js');
   t('주소가 /:id 보다 위', 길.indexOf(".route('/menu-counts')") > 0 && 길.indexOf(".route('/menu-counts')") < 길.indexOf(".route('/:id')") && /\.get\(transactionCtrl\.menuCounts\)/.test(길));
+  // 세는 식은 utils.js/order-counts.js 한 곳 — 새 주문 알림톡 건수도 같은 식(2026-12-15)
+  const 세기 = 읽기(BACK_ROOT, 'utils.js/order-counts.js');
   t('① 목록과 메뉴 건수가 같은 범위 함수', /const 범위 = 주문범위\(decode_user, decode_dns, type\);\n\s*sql \+= ` WHERE \$\{범위\.sql\} `;\n\s*let params = \[\.\.\.범위\.params\];/.test(주문)
-    && /const 범위 = 주문범위\(decode_user, decode_dns\);/.test(주문));
+    && /const 건수 = await 처리대기건수\(decode_dns\?\.id, 주문범위\(decode_user, decode_dns\)\);/.test(주문)
+    && /import \{ 처리대기건수 \} from "\.\.\/utils\.js\/order-counts\.js";/.test(주문));
+  t('① 범위를 안 주면 그 몰 전체(알림톡용)', /const 조건 = 범위 \?\? \{ sql: ` \$\{t\}\.brand_id=\? `, params: \[Number\(brand_id\) \|\| 0\] \};/.test(세기) && /const t = 'transactions';/.test(세기));
   t('① 범위: 영업자(15)·셀러몰 주소·셀러(10)', /seller_id IN \(SELECT id FROM users WHERE oper_id=\?\)/.test(주문) && /if \(decode_dns\?\.seller_id > 0\)/.test(주문)
     && /else if \(decode_user\?\.level == 10 && type != 'user'\)/.test(주문) && (주문.match(/SELECT id FROM users WHERE oper_id=\?/g) ?? []).length === 1);
   t('관리자(10 이상)만', /const decode_user = checkLevel\(req\.cookies\?\.token, 10\);\n\s*const decode_dns = checkDns\(req\.cookies\.dns\);\n\s*if \(!decode_user \|\| !decode_dns\) return lowLevelException\(req, res\);/.test(주문));
-  t('① 살아 있는 주문만(취소·삭제 제외)', /is_cancel=0 AND \$\{table_name\}\.is_cancel_trans=0 AND \$\{table_name\}\.is_delete=0 `;/.test(주문));
-  t('① 결제완료 = 상태 5', /SELECT COUNT\(\*\) AS n \$\{살아있는\} AND \$\{table_name\}\.trx_status=5`/.test(주문));
-  t('① 취소요청 = 상태 1 + 일부 상품만 요청한 주문(목록 cancel_status=1 과 같게)', /const 대기식 = 주문목록식\(await 요청대기주문\(decode_dns\?\.id\), table_name\);\n\s*const \[\[\[결제완료\]\], \[\[취소요청\]\]\]/.test(주문)
-    && /AND \(\$\{table_name\}\.trx_status=1\$\{대기식 \? ` OR \$\{대기식\}` : ''\}\)`/.test(주문));
+  t('① 살아 있는 주문만(취소·삭제 제외)', /is_cancel=0 AND \$\{t\}\.is_cancel_trans=0 AND \$\{t\}\.is_delete=0 `;/.test(세기));
+  t('① 결제완료 = 상태 5', /SELECT COUNT\(\*\) AS n \$\{살아있는\} AND \$\{t\}\.trx_status=5`/.test(세기));
+  t('① 취소요청 = 상태 1 + 일부 상품만 요청한 주문(목록 cancel_status=1 과 같게)', /const 대기식 = 주문목록식\(await 요청대기주문\(brand_id\), t\);\n\s*const \[\[\[결제완료\]\], \[\[취소요청\]\]\]/.test(세기)
+    && /AND \(\$\{t\}\.trx_status=1\$\{대기식 \? ` OR \$\{대기식\}` : ''\}\)`/.test(세기));
+  t('① 응답 모양 그대로(paid·cancel_request)', /return \{ paid: Number\(결제완료\?\.n\) \|\| 0, cancel_request: Number\(취소요청\?\.n\) \|\| 0 \};/.test(세기)
+    && /return response\(req, res, 100, "success", 건수\);/.test(주문));
 }
 
 console.log(`\n통과 ${pass} / 실패 ${fail}`);

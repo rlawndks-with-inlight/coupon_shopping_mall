@@ -6,7 +6,8 @@ import { BACK_ROOT, FRONT_ROOT, 주석제거 } from './_roots.mjs';
 //   ② 같은 결제에 두 번 보내지 않는다 — 기록 테이블 UNIQUE + INSERT IGNORE.
 //   ③ 알림이 결제를 막지 않는다 — 던지지 않고(try/catch), 기다리지 않는다(setImmediate).
 //   ④ 본사만 — API 는 requireMasterManager, 메뉴는 본사 목록에만.
-//   ⑤ 템플릿 변수는 네 개 그대로, 관리자 주소는 본문 글로(단추 없음). 카카오 승인 글과 달라지면 발송이 거절된다.
+//   ⑤ 템플릿은 몰 이름 + 건수 한 줄(변수 세 개), 관리자 주소는 「판매자센터 바로가기」 단추(2026-12-15 간소화).
+//      건수는 관리자 메뉴 숫자와 같은 처리 대기 건수. 카카오 승인 글과 달라지면 발송이 거절된다.
 // 백엔드 모듈은 가져오기만 해도 DB 에 붙으므로(config/db-pool) 소스를 읽어서 본다.
 
 let pass = 0, fail = 0;
@@ -69,14 +70,27 @@ t('메뉴는 본사 목록에만 한 번', 위치 > 마스터시작 && 위치 < 
 console.log('⑤ 템플릿');
 const 템플릿 = (모듈원문.match(/export const 새주문템플릿 = \[([\s\S]*?)\]\.join\('\\n'\);/) || [])[1] || '';
 const 변수 = [...템플릿.matchAll(/#\{([^}]+)\}/g)].map((m) => m[1]);
-t('변수는 쇼핑몰명·상품명·결제금액·관리자주소 네 개', JSON.stringify(변수) === JSON.stringify(['쇼핑몰명', '상품명', '결제금액', '관리자주소']), JSON.stringify(변수));
-t('관리자 화면 줄은 본문에 https:// 고정', /'- 관리자 화면: https:\/\/#\{관리자주소\}',/.test(템플릿));
-t('첫 줄은 [ShopGo] 새 주문 알림', /^\s*'\[ShopGo\] 새 주문 알림',/.test(템플릿));
+t('변수는 쇼핑몰명·신규주문·취소요청 세 개', JSON.stringify(변수) === JSON.stringify(['쇼핑몰명', '신규주문', '취소요청']), JSON.stringify(변수));
+t('첫 줄은 [SHOPGO] 몰 이름', /^\s*'\[SHOPGO\] #\{쇼핑몰명\}',/.test(템플릿));
+t('건수 줄 한 줄(가운뎃점 U+00B7)', /'신규주문 #\{신규주문\}건 · 취소요청 #\{취소요청\}건',/.test(템플릿));
+t('반품·교환 줄은 없다(우리 주문 상태에 없음 — 늘 0건이 된다)', !/반품|교환/.test(템플릿));
+let 채운글 = '';
+try {
+    const 원본 = new Function(`return [${템플릿}].join('\\n');`)();
+    채운글 = 원본.replace(/#\{([^}]+)\}/g, (_, k) => ({ 쇼핑몰명: '해담수산', 신규주문: '1', 취소요청: '0' })[k] ?? '');
+} catch (e) { 채운글 = String(e); }
+t('채운 글이 요청 모양 그대로', 채운글 === '[SHOPGO] 해담수산\n\n신규주문 1건 · 취소요청 0건', JSON.stringify(채운글));
+t('단추: 이름 「판매자센터 바로가기」 고정, 링크 https:// + 관리자주소',
+    /export const 새주문단추 = \{ name: '판매자센터 바로가기', 링크: 'https:\/\/#\{관리자주소\}' \};/.test(모듈원문));
+t('보낼 때 웹링크 단추를 받는 사람마다 붙인다', /linkType: 'WL', linkMo: 단추링크, linkPc: 단추링크/.test(모듈) && /if \(단추\) 본문\[`button_\$\{i \+ 1\}`\] = 단추;/.test(모듈));
 const 채움 = 본문(모듈, 'export const 새주문글만들기 = async');
-t('보낼 때 네 변수를 다 채운다', ['쇼핑몰명:', '상품명:', '결제금액:', '관리자주소: 관리자주소(brand?.dns)'].every((k) => 채움.includes(k)));
+t('보낼 때 건수는 처리대기건수(관리자 메뉴와 같은 식)', /const 건수 = await 처리대기건수\(trx\.brand_id\);/.test(채움)
+    && ['쇼핑몰명:', '신규주문: 수글(건수.paid)', '취소요청: 수글(건수.cancel_request)', '관리자주소: 관리자주소(brand?.dns)'].every((k) => 채움.includes(k))
+    && /import \{ 처리대기건수 \} from '\.\/order-counts\.js';/.test(모듈));
+t('새 주문 알림이 단추 링크를 넘긴다', /알림톡보내기\(\{ 받는번호: 설정\.phones, 글, 단추링크 \}\)/.test(본문(모듈, 'export const 새주문알림 = async')));
 const 시험 = 본문(모듈, 'export const 시험알림 = async');
-t('시험 발송도 네 변수를 다 채운다', ['쇼핑몰명:', '상품명:', '결제금액:', '관리자주소: 관리자주소(brand?.dns)'].every((k) => 시험.includes(k)));
-t('단추는 보내지 않는다(템플릿에 단추 없음)', !/button_|단추/.test(모듈));
+t('시험 발송도 같은 건수·단추', /const 건수 = await 처리대기건수\(brand_id\);/.test(시험) && ['신규주문: 수글(건수.paid)', '취소요청: 수글(건수.cancel_request)', '관리자주소: 관리자주소(brand?.dns)'].every((k) => 시험.includes(k))
+    && /알림톡보내기\(\{ 받는번호: 설정\.phones, 글, 단추링크 \}\)/.test(시험));
 const 주소식 = 모듈원문.match(/export const 관리자주소 = \(dns\) => \{([\s\S]*?)\n\};/);
 const 관리자주소 = 주소식 ? new Function('dns', 주소식[1]) : () => '';
 t('관리자 주소: 몰 주소 + /manager', 관리자주소('haedam.shopgo.co.kr') === 'haedam.shopgo.co.kr/manager' && 관리자주소('https://Mall.Example.com/') === 'mall.example.com/manager', 관리자주소('haedam.shopgo.co.kr'));

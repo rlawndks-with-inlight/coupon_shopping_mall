@@ -28,6 +28,7 @@ const initial = {
   business_name: '',
   business_number: '',
   mail_order_number: '',
+  business_type: '',
   ceo_name: '',
   ceo_phone: '',
   ceo_email: '',
@@ -290,7 +291,7 @@ const ApplyPage = () => {
               />
             </Field>
           </Grid>
-          <Grid item xs={12}>
+          <Grid item xs={12} sm={6}>
             <Field label={st('apply.fMailOrder')}>
               <TextField
                 fullWidth
@@ -299,6 +300,18 @@ const ApplyPage = () => {
                 value={form.mail_order_number}
                 inputProps={{ maxLength: 120 }}
                 onChange={(e) => set('mail_order_number', e.target.value)}
+              />
+            </Field>
+          </Grid>
+          <Grid item xs={12} sm={6}>
+            <Field label={st('apply.fBizType')}>
+              <TextField
+                fullWidth
+                size="small"
+                placeholder={st('apply.phBizType')}
+                value={form.business_type}
+                inputProps={{ maxLength: 60 }}
+                onChange={(e) => set('business_type', e.target.value)}
               />
             </Field>
           </Grid>

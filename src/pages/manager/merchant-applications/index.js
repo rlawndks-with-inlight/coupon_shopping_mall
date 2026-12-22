@@ -189,6 +189,7 @@ const MerchantApplicationsPage = () => {
                 <DetailRow label="신청일시" value={String(detail.created_at).slice(0, 19).replace('T', ' ')} />
                 <DetailRow label="사업자번호" value={detail.business_number} />
                 <DetailRow label="통신판매업신고" value={detail.mail_order_number || '---'} />
+                <DetailRow label="업종" value={detail.business_type || '---'} />
                 <DetailRow label="대표자" value={`${detail.ceo_name} / ${detail.ceo_phone} / ${detail.ceo_email || '-'}`} />
                 <DetailRow label="담당자" value={`${detail.manager_name} / ${detail.manager_phone} / ${detail.manager_email || '-'}`} />
                 <DetailRow label="고객센터" value={detail.cs_phone || '---'} />

@@ -8,10 +8,10 @@ import styled from 'styled-components';
 import { useSettingsContext } from 'src/components/settings';
 import { useAuthContext } from 'src/layouts/manager/auth/useAuthContext';
 import { useLocales } from 'src/locales';
-import { commarNumberWithUnit } from 'src/utils/function';
+import { commarNumberWithUnit, sanitizePhoneInput } from 'src/utils/function';
 import { peekRetryDraft } from 'src/utils/order-draft';
 import { 비회원조회주소 } from 'src/utils/guest-lookup';
-import { 링크읽기, 링크저장, 링크지우기, 링크요청 } from 'src/utils/pay-link';
+import { 링크읽기, 링크저장, 링크지우기, 링크요청, 문자번호인가, 번호가림 } from 'src/utils/pay-link';
 
 // 링크결제 기다리는 화면(2026-12-23).
 //
@@ -35,6 +35,66 @@ const Wrappers = styled.div`
 const 묻는간격 = 5000;
 const 느린간격 = 15000;            // 만료·실패 뒤 — 결제를 늦게 끝낸 경우만 기다린다
 const 분초 = (초) => `${String(Math.floor(초 / 60)).padStart(2, '0')}:${String(초 % 60).padStart(2, '0')}`;
+
+// 링크를 문자로 — 보낸 결과와 다시 보내기. 번호를 고쳐 다른 사람에게 보낼 수도 있다.
+// 「보냈습니다」까지만 말한다. 실제로 도착했는지는 문자 회사도 알려 주지 않는다.
+const 문자결과글 = {
+  failed: '문자를 보내지 못했습니다. 링크를 복사해 보내 주세요.',
+  unknown: '문자를 보냈는지 확인하지 못했습니다. 문자가 오지 않으면 다시 보내거나, 링크를 복사해 보내 주세요.',
+  limited: '문자를 더 보낼 수 없습니다. 링크를 복사해 보내 주세요.',
+  too_soon: '방금 문자를 보냈습니다. 잠시 후 다시 보내 주세요.',
+  bad_phone: '휴대폰번호를 정확히 입력해 주세요.',
+  closed: '결제 링크가 닫혔거나 곧 끝나서 문자를 보내지 않았습니다. 잠시 후 새 링크를 받아 주세요.',
+};
+const LinkSms = ({ 링크, 바꾸기, 막음 }) => {
+  const { translate } = useLocales();
+  const [번호, set번호] = useState(링크.문자.번호);
+  const [보내는중, set보내는중] = useState(false);
+  const [알림, set알림] = useState('');              // 이번에 누른 것이 안 된 이유. 앞서 보낸 결과(링크.문자)는 그대로 둔다.
+  const 결과 = 링크.문자.결과;
+  const 보냄 = 결과 === 'sent';
+  const 안됨 = 알림 || (!보냄 && 결과);
+  const 보내기 = async () => {
+    if (!문자번호인가(번호)) { set알림('bad_phone'); return; }
+    set보내는중(true); set알림('');
+    const r = await 링크요청('sms', 링크, { url: 링크.url, sig: 링크.sig, phone: 번호 });
+    set보내는중(false);
+    const 새결과 = r.ok ? r.data?.result : 'failed';
+    if (새결과 === 'sent' || 새결과 === 'unknown') 바꾸기({ 번호, 결과: 새결과 });
+    else set알림(문자결과글[새결과] ? 새결과 : 'failed');
+  };
+  return (
+    <Box sx={{ mt: 2, p: 2, borderRadius: 1, bgcolor: 'background.neutral' }}>
+      {보냄 ? (
+        <Stack direction="row" spacing={1} alignItems="flex-start">
+          <Icon icon="mdi:message-check-outline" style={{ fontSize: '1.35rem', flexShrink: 0, color: '#1a8f4c' }} />
+          <Box>
+            <Typography variant="body2" role="status" sx={{ fontWeight: 700, wordBreak: 'keep-all' }}>
+              {translate('{{phone}} 번호로 결제 링크를 문자로 보냈습니다.', { phone: 번호가림(링크.문자.번호) })}
+            </Typography>
+            <Typography variant="caption" sx={{ display: 'block', mt: 0.25, color: 'text.secondary', wordBreak: 'keep-all' }}>
+              {translate('문자가 오지 않으면 번호를 확인해 다시 보내거나, 링크를 복사해 보내 주세요.')}
+            </Typography>
+          </Box>
+        </Stack>
+      ) : !안됨 && (
+        <Typography variant="body2" sx={{ fontWeight: 700, wordBreak: 'keep-all' }}>{translate('결제 링크를 문자로도 보낼 수 있습니다.')}</Typography>
+      )}
+      {안됨 && (
+        <Typography variant="body2" role="alert" sx={{ mt: 보냄 ? 1 : 0, color: 'error.main', wordBreak: 'keep-all' }}>{translate(문자결과글[안됨] ?? 문자결과글.failed)}</Typography>
+      )}
+      <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
+        <TextField fullWidth size="small" type="tel" label={translate('링크 받을 휴대폰번호')} value={번호} placeholder="010-1234-5678"
+          sx={{ '& .MuiInputBase-root': { bgcolor: 'background.paper' } }}
+          onChange={(e) => { set번호(sanitizePhoneInput(e.target.value)); set알림(''); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !보내는중) 보내기(); }} />
+        <Button variant="outlined" color="inherit" disabled={보내는중 || 막음} onClick={보내기} sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+          {translate(결과 ? '문자 다시 보내기' : '문자 보내기')}
+        </Button>
+      </Stack>
+    </Box>
+  );
+};
 
 const PayLinkView = () => {
   const router = useRouter();
@@ -111,17 +171,21 @@ const PayLinkView = () => {
 
   const 새링크받기 = async () => {
     set처리중('reissue'); set안내('');
-    const r = await 링크요청('reissue', 링크);
+    // 앞 링크를 문자로 보냈으면 새 링크도 같은 번호로 보낸다
+    const r = await 링크요청('reissue', 링크, 링크.문자?.번호 ? { link_phone: 링크.문자.번호 } : {});
     set처리중('');
     if (r.ok && r.data?.state === 'paid') { 결제완료로(); return; }
     if (!r.ok || !r.data?.url) { set안내(r.message || '새 링크를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
-    const 새것 = { ...링크, url: r.data.url, 번째: r.data.issue, 끝: Date.now() + (Number(r.data.remain_sec) || 0) * 1000 };
+    const 새것 = { ...링크, url: r.data.url, 번째: r.data.issue, 끝: Date.now() + (Number(r.data.remain_sec) || 0) * 1000,
+      sig: r.data.link_sig, 문자: r.data.link_sig ? { 번호: 링크.문자?.번호 || '', 결과: r.data.link_sms || '' } : null };
     링크저장(새것);
     set남음(null);
     set상태({ state: 'waiting', retry: false });
     set링크(새것);
     toast.success(translate('새 링크를 받았습니다. 앞의 링크로는 결제할 수 없습니다.'));
   };
+
+  const 문자바꾸기 = (문자) => { const 새것 = { ...링크, 문자 }; 링크저장(새것); set링크(새것); };
 
   // 링크를 닫고 주문서로 돌아간다. 이 탭에 주문서 입력값이 없으면 장바구니로(결제 결과 화면과 같은 규칙).
   const 다른방법으로 = async () => {
@@ -168,7 +232,9 @@ const PayLinkView = () => {
           ? { icon: 'mdi:link-off', color: '#9e9e9e', 제목: '결제 링크가 닫혔습니다.', 글: '새 링크를 받거나 다른 방법으로 결제해 주세요.' }
         : 끝난링크
           ? { icon: 'mdi:clock-alert-outline', color: '#9e9e9e', 제목: '결제 링크의 유효시간이 지났습니다.', 글: '새 링크를 받거나 다른 방법으로 결제해 주세요.' }
-          : { icon: 'mdi:link-variant', color: mainColor, 제목: '아직 결제 전입니다.', 글: 'QR을 휴대폰으로 찍거나 링크를 열어 결제해 주세요. 결제할 분에게 링크를 보내도 됩니다.' };
+          : { icon: 'mdi:link-variant', color: mainColor, 제목: '아직 결제 전입니다.', ...(링크.문자?.결과 === 'sent'
+            ? { 글: '문자로 보낸 링크를 열면 결제할 수 있습니다. QR이나 아래 링크로 결제해도 됩니다.' }
+            : { 글: 'QR을 휴대폰으로 찍거나 링크를 열어 결제해 주세요. 결제할 분에게 링크를 보내도 됩니다.' }) };
   const 링크보임 = 기다림 && !끝난링크;
 
   return (
@@ -189,6 +255,7 @@ const PayLinkView = () => {
           </Stack>
           <Typography variant="caption" sx={{ color: 'text.secondary', wordBreak: 'break-all' }}>{translate('주문번호')} {ord}</Typography>
 
+          {링크보임 && 링크.문자 && <LinkSms key={링크.url} 링크={링크} 바꾸기={문자바꾸기} 막음={!!처리중} />}
           {링크보임 && (
             <Stack alignItems="center" spacing={2} sx={{ mt: 2.5 }}>
               <Box sx={{ p: 1.5, bgcolor: '#fff', border: '1px solid', borderColor: 'divider', borderRadius: 1, lineHeight: 0 }}>

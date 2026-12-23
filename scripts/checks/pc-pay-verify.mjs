@@ -34,7 +34,7 @@ if (!백엔드있음) {
   const pay = 읽기(BACK_ROOT, 'controllers/pay.controller.js');
   const route = 읽기(BACK_ROOT, 'routes/pay.route.js');
   const 판정 = pay.slice(pay.indexOf('const 포스페이결과판정 ='), pay.indexOf('const 결제실패정리 ='));
-  const 확인 = pay.slice(pay.indexOf('forspayVerify: async'), pay.indexOf('forspayFailReason: async'));
+  const 확인 = pay.slice(pay.indexOf('forspayVerify: async'), pay.indexOf('forspayLinkStatus: async'));
   const 모바일 = pay.slice(pay.indexOf('forspayReturn: async'), pay.indexOf('forspayCallback: async'));
 
   t('라우트: /forspay/verify(POST)', /\.route\('\/forspay\/verify'\)\s*\.post\(payCtrl\.forspayVerify\);/.test(route));

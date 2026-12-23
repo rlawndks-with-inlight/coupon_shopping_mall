@@ -1311,6 +1311,20 @@ const en = {
   "같은 주문을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.": "This order is being processed. Please try again shortly.",
   "결제 시간이 지난 주문입니다. 주문서에서 다시 주문해 주세요.": "The time to pay for this order has passed. Please place the order again.",
   "링크를 더 만들 수 없습니다. 주문서에서 다시 주문해 주세요.": "No more links can be created. Please place the order again.",
+  "링크 받을 휴대폰번호": "Mobile number for the link",
+  "이 번호로 결제 링크를 문자로 보냅니다. 다른 분이 결제하면 그분 번호를 적어 주세요. 비워 두면 문자를 보내지 않습니다.": "We text the payment link to this number. If someone else is paying, enter their number. Leave it blank if you do not want a text. Korean mobile numbers only.",
+  "링크 받을 휴대폰번호를 정확히 입력해 주세요. 문자를 받지 않으려면 비워 두세요.": "Please enter a valid mobile number for the link, or leave it blank if you do not want a text.",
+  "문자 보내기": "Send text",
+  "문자 다시 보내기": "Resend text",
+  "{{phone}} 번호로 결제 링크를 문자로 보냈습니다.": "We texted the payment link to {{phone}}.",
+  "문자가 오지 않으면 번호를 확인해 다시 보내거나, 링크를 복사해 보내 주세요.": "If the text does not arrive, check the number and resend it, or copy the link and share it.",
+  "결제 링크를 문자로도 보낼 수 있습니다.": "You can also send the payment link by text.",
+  "문자를 보내지 못했습니다. 링크를 복사해 보내 주세요.": "The text could not be sent. Please copy the link and share it.",
+  "문자를 보냈는지 확인하지 못했습니다. 문자가 오지 않으면 다시 보내거나, 링크를 복사해 보내 주세요.": "We could not confirm whether the text was sent. If it does not arrive, resend it or copy the link and share it.",
+  "문자를 더 보낼 수 없습니다. 링크를 복사해 보내 주세요.": "No more texts can be sent. Please copy the link and share it.",
+  "방금 문자를 보냈습니다. 잠시 후 다시 보내 주세요.": "A text was just sent. Please wait a moment before resending.",
+  "결제 링크가 닫혔거나 곧 끝나서 문자를 보내지 않았습니다. 잠시 후 새 링크를 받아 주세요.": "The text was not sent because the payment link is closed or about to expire. Please get a new link shortly.",
+  "문자로 보낸 링크를 열면 결제할 수 있습니다. QR이나 아래 링크로 결제해도 됩니다.": "Open the link we texted to pay. You can also pay with the QR code or the link below.",
 };
 
 export default en;

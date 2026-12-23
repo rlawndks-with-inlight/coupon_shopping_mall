@@ -8,6 +8,8 @@ import { FRONT_ROOT, BACK_ROOT, 백엔드있음 } from './_roots.mjs';
 //   · 취소·환불·대조는 링크 번호로(우리 주문번호로 물으면 포스페이가 모른다)
 //   · 링크가 살아 있는 주문은 버려진 결제대기로 정리하지 않는다. 앞 링크를 닫지 못하면 새 링크를 만들지 않는다(두 번 결제)
 //   · 링크 주소는 주소창·서버 기록에 남기지 않는다
+//   · 문자(2026-12-23): 우리 번호로는 우리가 만든 링크만, DB 값으로 만든 글만 나간다. 횟수를 제한하고 번호는 해시로만 남긴다.
+//     문자가 안 가도 주문과 링크는 그대로다
 
 const 읽기 = (root, p) => readFileSync(root + p, 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
@@ -32,9 +34,16 @@ t('화면: 결제는 새 탭에서(이 화면이 남아 결제를 확인한다)'
 t('주문서: 링크결제면 「결제 링크 받기」', /translate\(링크결제임 \? '결제 링크 받기' : '결제하기'\)/.test(주문서));
 t('관리자: 켜야 보이고(optIn), 저장할 때 다른 설정을 지우지 않는다', /key: 'link'[^\n]*optIn: true/.test(목록) && /return !m\.pending && !m\.optIn;/.test(모듈) && /JSON\.stringify\(\{ \.\.\.forspayCfg, methods \}\)/.test(모듈));
 
+t('문자: 번호 칸은 문자를 쓸 수 있는 링크결제에서만, 기본은 구매자 휴대폰', /링크문자됨 = 링크결제임 && paymentModules\?\.some\([^\n]*m\?\.sms\)/.test(주문서) && /링크번호 = 링크번호직접 \?\? \(문자번호인가\(payData\.buyer_phone\)/.test(주문서) && /\{링크문자됨 && \(\s*<TextField/.test(주문서));
+t('문자: 적은 번호를 서버로 보낸다 — 단건·여러 곳 둘 다', /onPayProductsByForspay\(products\.map\(\(p\) => \(\{ \.\.\.p \}\)\), 보낼것\)/.test(주문서) && /onPayProductsByForspayMulti\([^\n]*, 보낼것, /.test(주문서) && /link_phone: payData_\.link_phone/.test(util));
+t('문자: 새 링크도 앞에 보낸 번호로', /링크요청\('reissue', 링크, 링크\.문자\?\.번호 \? \{ link_phone: 링크\.문자\.번호 \} : \{\}\)/.test(화면));
+t('문자: 화면은 「도착했다」고 하지 않는다', !/문자[^'\n]{0,20}(도착했|전달됐|전달되었)/.test(화면));
+
 // 화면 문구가 다섯 사전에 다 있다(translate(변수) 로 넘기는 문구라 ui-i18n 이 못 본다)
 const 사전 = (f) => { const s = 읽기(FRONT_ROOT, `src/locales/langs/${f}.js`); return (k) => s.includes(`${JSON.stringify(k)}:`); };
-const 문구 = new Set([...화면.matchAll(/(?:제목|글): '([^']+)'/g), ...화면.matchAll(/translate\('([^']+)'\)/g), ...화면.matchAll(/set안내\(r\.message \|\| '([^']+)'\)/g)].map((m) => m[1]));
+const 문구 = new Set([...화면.matchAll(/(?:제목|글): '([^']+)'/g), ...화면.matchAll(/translate\('([^']+)'\)/g), ...화면.matchAll(/set안내\(r\.message \|\| '([^']+)'\)/g),
+  ...화면.matchAll(/^  (?:failed|unknown|limited|too_soon|bad_phone|closed): '([^']+)'/gm), ...화면.matchAll(/translate\('([^']+)', \{/g), ...화면.matchAll(/translate\(결과 \? '([^']+)'/g), ...화면.matchAll(/translate\(결과 \? '[^']+' : '([^']+)'/g),
+  ...주문서.matchAll(/translate\('([^']*링크[^']*)'\)/g)].map((m) => m[1]));
 
 if (백엔드있음) {
   // ── 서버 ─────────────────────────────────────────────────────────────────
@@ -61,11 +70,21 @@ if (백엔드있음) {
   t('1분마다 확인한다(화면을 닫아도 결제가 반영된다)', /링크정기확인실행\(\)/.test(일정));
   t('길 이름이 /:trx_type 보다 앞에 있다', ['status', 'reissue', 'close'].every((k) => 라우트.indexOf(`/forspay/link/${k}`) > 0 && 라우트.indexOf(`/forspay/link/${k}`) < 라우트.indexOf(".route('/:trx_type')")));
   t('조회 한도: 한 링크 최소 10초, 많으면 더 뜸하게(키당 분당 60회)', /Math\.max\(10, \(Number\(c\?\.n\) \|\| 0\) \* 4\)/.test(mod));
+  // ── 문자 ─────────────────────────────────────────────────────────────────
+  const 문자 = 읽기(BACK_ROOT, 'utils.js/payments/link-sms.js');
+  const 문자표 = 읽기(BACK_ROOT, 'migrations/2026-12-23_pay_link_sms.sql').replace(/--.*$/gm, '');
+  const 문자길 = pay.slice(pay.indexOf('forspayLinkSms: async'), pay.indexOf('forspayFailReason: async'));
+  t('문자: 다시 보내기는 열려 있는 마지막 링크이고 우리 서명이 맞을 때만', /if \(!것 \|\| !주소서명맞나\(pay_ord, 것\.issue, url, req\.body\?\.sig\)\) return/.test(문자길) && /링크주문읽기\(req\)/.test(문자길) && /paylink-url:\$\{pay_ord\}:\$\{issue\}:\$\{url\}/.test(문자) && /timingSafeEqual/.test(문자));
+  t('문자: 글에 손님이 보낸 상품명·이름을 그대로 넣지 않는다', !/item_name/.test(문자) && /주문자: 이름가림\(buyer_name\)/.test(문자) && /SELECT p\.id, p\.product_name FROM transaction_orders/.test(문자));
+  t('문자: 주문·번호·접속한 곳·몰마다 횟수를 센다', /문자한도 = \{ 주문: \d+, 번호한시간: \d+, 번호하루: \d+, 접속하루: \d+, 몰하루: \d+ \}/.test(문자) && 문자.indexOf('await 자리잡기(') < 문자.indexOf('axios.post('));
+  t('문자: 번호·주소·글을 남기지 않는다', /phone_key CHAR\(64\)/.test(문자표) && !/\b(phone|receiver|url|msg)\b/.test(문자표) && /phone_key: blindIndex\(/.test(문자));
+  t('문자: 답이 없으면 끊는다(주문 화면이 멈추지 않게)', Number(문자.match(/기다림 = (\d+)/)?.[1]) <= 6000 && /timeout: 기다림/.test(문자));
+  t('문자: 길 이름이 /:trx_type 보다 앞에', 라우트.indexOf('/forspay/link/sms') > 0 && 라우트.indexOf('/forspay/link/sms') < 라우트.indexOf(".route('/:trx_type')"));
   for (const m of mod.matchAll(/message: '([^']+)'|const (?:지금못함|결제중|잠금중|지난주문) = '([^']+)'/g)) 문구.add(m[1] || m[2]);
 }
 for (const l of ['ko', 'en', 'ja', 'cn', 'es']) {
   const 있나 = 사전(l); const 없음 = [...문구].filter((k) => !있나(k));
-  t(`${l} 사전에 링크결제 문구 ${문구.size}개가 다 있다${없음.length ? ' — 빠짐: ' + 없음.join(' · ') : ''}`, 문구.size > 25 && 없음.length === 0);
+  t(`${l} 사전에 링크결제 문구 ${문구.size}개가 다 있다${없음.length ? ' — 빠짐: ' + 없음.join(' · ') : ''}`, 문구.size > 38 && 없음.length === 0);
 }
 
 console.log(`\n통과 ${pass} / 실패 ${fail}`);

@@ -17,6 +17,7 @@ import EmptyContent from 'src/components/empty-content/EmptyContent';
 import Iconify from 'src/components/iconify/Iconify';
 import { useSettingsContext } from 'src/components/settings';
 import { calcOrderTotals, getCartDataUtil, makePayData, onPayProductsByAuth, onPayProductsByHand, onPayProductsByPayletter, onPayProductsByForspay, onPayProductsByForspayMulti, getOrderFormFields, orderAmountBreakdown, 배송정책 } from 'src/utils/shop-util';
+import { 문자번호인가 } from 'src/utils/pay-link';
 import MultiShipEditor, { 처음곳들, 곳별금액, 곳의줄, 합친줄, 따로정함, 수량요약, 여러곳검사, 최대곳 } from 'src/views/shop/order/MultiShipEditor';
 import { saveRetryDraft, takeRetryDraft, saveSessionDraft, takeSessionDraft, clearOrderDraft } from 'src/utils/order-draft';
 
@@ -194,6 +195,7 @@ export default function OrderSheet({ router }) {
   // payData 는 서버로 나가고 초안(order-draft)으로도 저장되는 그릇이라,
   // 확인용 값까지 거기 담으면 안 나가야 할 곳으로 따라간다. 화면에서만 쓴다.
   const [passwordCheck, setPasswordCheck] = useState('');
+  const [링크번호직접, set링크번호직접] = useState(null); // 링크결제 문자를 받을 번호 — null 이면 구매자 휴대폰을 따라간다
 
   useEffect(() => {
     getCart();
@@ -846,6 +848,11 @@ export default function OrderSheet({ router }) {
   // 리다이렉트형 결제(포스페이/페이레터): 수단 선택 후 '결제하기'를 눌러야 결제창으로 이동
   const onPaySelectedRedirect = async () => {
     if (!guardBeforePay()) return;
+    if (링크문자됨 && 링크번호 && !문자번호인가(링크번호)) {
+      toast.error(translate('링크 받을 휴대폰번호를 정확히 입력해 주세요. 문자를 받지 않으려면 비워 두세요.'));
+      return;
+    }
+    const 보낼것 = 링크문자됨 && 링크번호 ? { ...payData, link_phone: 링크번호 } : payData;
     setPayLoading(true);
     const started_at = Date.now();
     // 결제창에서 실패·취소되면 결과 화면 「다시 결제하기」가 이 값으로 주문서를 채운다.
@@ -857,9 +864,9 @@ export default function OrderSheet({ router }) {
         // 여러 곳으로 배송은 포스페이로만(서버도 막는다)
         if (buyType != 'auth_forspay') { toast.error(translate('여러 곳으로 배송은 이 결제수단으로 할 수 없습니다.')); return; }
         // 배송지마다 보낼 줄을 여기서 정해 넘긴다(같은 상품 보내기면 담은 상품 그대로, 나눠 보내기면 나눈 수량)
-        result = await onPayProductsByForspayMulti(products.map((p) => ({ ...p })), payData, 곳들.map((곳) => ({ ...곳, 줄: 곳의줄(곳, products) })));
+        result = await onPayProductsByForspayMulti(products.map((p) => ({ ...p })), 보낼것, 곳들.map((곳) => ({ ...곳, 줄: 곳의줄(곳, products) })));
       } else if (buyType == 'auth_forspay') {
-        result = await onPayProductsByForspay(products.map((p) => ({ ...p })), payData);
+        result = await onPayProductsByForspay(products.map((p) => ({ ...p })), 보낼것);
       } else if (buyType == 'card_payletter') {
         result = await onPayProductsByPayletter(products.map((p) => ({ ...p })), payData);
       }
@@ -1000,10 +1007,19 @@ export default function OrderSheet({ router }) {
   const 리다이렉트형 = buyType == 'auth_forspay' || buyType == 'card_payletter';
   // 링크결제는 결제창이 아니라 결제 링크를 보여 주는 화면으로 간다(PayLinkView)
   const 링크결제임 = buyType == 'auth_forspay' && buyPayMethod == 'link';
+  // 링크를 문자로도 보내 준다. 번호는 구매자 휴대폰을 따라가다가, 손님이 고치면(비우는 것도) 그 값을 쓴다.
+  const 링크문자됨 = 링크결제임 && paymentModules?.some((m) => m?.type == 'auth_forspay' && m?.pay_method == 'link' && m?.sms);
+  const 링크번호 = 링크번호직접 ?? (문자번호인가(payData.buyer_phone) ? payData.buyer_phone : '');
   // 「선택한 결제수단 + 결제하기」 는 한 곳에서 만든다 — 휴대폰은 패널, PC 는 오른쪽 상자가 쓴다(둘 중 하나만 보인다)
   const 결제하기버튼 = () => (
     <>
       <Typography variant="body2" sx={{ mb: 1, textAlign: 'center' }}>{translate('선택한 결제수단:')}{' '}<b>{translate(고른수단이름())}</b></Typography>
+      {링크문자됨 && (
+        <TextField fullWidth size="small" type="tel" sx={{ mt: 1, mb: 1.5 }} label={translate('링크 받을 휴대폰번호')} value={링크번호}
+          placeholder="010-1234-5678" onChange={(e) => set링크번호직접(sanitizePhoneInput(e.target.value))}
+          helperText={translate('이 번호로 결제 링크를 문자로 보냅니다. 다른 분이 결제하면 그분 번호를 적어 주세요. 비워 두면 문자를 보내지 않습니다.')}
+          FormHelperTextProps={{ sx: { mx: 0.25, wordBreak: 'keep-all' } }} />
+      )}
       <Button fullWidth variant="contained" size="large" disabled={payLoading}
         onClick={() => setModal({
           func: () => { onPaySelectedRedirect(); },

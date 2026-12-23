@@ -1306,6 +1306,20 @@ const es = {
   "같은 주문을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.": "Este pedido se está procesando. Inténtalo de nuevo en unos momentos.",
   "결제 시간이 지난 주문입니다. 주문서에서 다시 주문해 주세요.": "El plazo para pagar este pedido ha terminado. Vuelve a hacer el pedido.",
   "링크를 더 만들 수 없습니다. 주문서에서 다시 주문해 주세요.": "No se pueden crear más enlaces. Vuelve a hacer el pedido.",
+  "링크 받을 휴대폰번호": "Móvil para recibir el enlace",
+  "이 번호로 결제 링크를 문자로 보냅니다. 다른 분이 결제하면 그분 번호를 적어 주세요. 비워 두면 문자를 보내지 않습니다.": "Enviaremos el enlace de pago por SMS a este número. Si paga otra persona, escribe su número. Déjalo vacío si no quieres recibir el SMS. Solo móviles de Corea.",
+  "링크 받을 휴대폰번호를 정확히 입력해 주세요. 문자를 받지 않으려면 비워 두세요.": "Escribe un móvil válido para recibir el enlace o déjalo vacío si no quieres el SMS.",
+  "문자 보내기": "Enviar SMS",
+  "문자 다시 보내기": "Reenviar SMS",
+  "{{phone}} 번호로 결제 링크를 문자로 보냈습니다.": "Hemos enviado el enlace de pago por SMS a {{phone}}.",
+  "문자가 오지 않으면 번호를 확인해 다시 보내거나, 링크를 복사해 보내 주세요.": "Si no llega el SMS, revisa el número y reenvíalo, o copia el enlace y compártelo.",
+  "결제 링크를 문자로도 보낼 수 있습니다.": "También puedes enviar el enlace de pago por SMS.",
+  "문자를 보내지 못했습니다. 링크를 복사해 보내 주세요.": "No se pudo enviar el SMS. Copia el enlace y compártelo.",
+  "문자를 보냈는지 확인하지 못했습니다. 문자가 오지 않으면 다시 보내거나, 링크를 복사해 보내 주세요.": "No pudimos confirmar si se envió el SMS. Si no llega, reenvíalo o copia el enlace y compártelo.",
+  "문자를 더 보낼 수 없습니다. 링크를 복사해 보내 주세요.": "No se pueden enviar más SMS. Copia el enlace y compártelo.",
+  "방금 문자를 보냈습니다. 잠시 후 다시 보내 주세요.": "Se acaba de enviar un SMS. Espera un momento antes de reenviarlo.",
+  "결제 링크가 닫혔거나 곧 끝나서 문자를 보내지 않았습니다. 잠시 후 새 링크를 받아 주세요.": "No se envió el SMS porque el enlace está cerrado o a punto de caducar. Obtén un enlace nuevo en un momento.",
+  "문자로 보낸 링크를 열면 결제할 수 있습니다. QR이나 아래 링크로 결제해도 됩니다.": "Abre el enlace que enviamos por SMS para pagar. También puedes usar el código QR o el enlace de abajo.",
 };
 
 export default es;

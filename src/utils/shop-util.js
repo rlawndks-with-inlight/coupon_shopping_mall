@@ -597,6 +597,7 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
             buyer_name: payData_?.buyer_name, buyer_phone: payData_?.buyer_phone, password: payData_?.password,
             item_name: 줄수 > 1 ? `${첫줄} 외 ${줄수 - 1}건` : 첫줄,
             amount, use_point: 0, ord_num, pay_method,
+            ...(payData_?.link_phone ? { link_phone: payData_.link_phone } : {}), // 링크결제 — 링크를 문자로 받을 번호
             front_url: window.location.origin,
             user_agent: isMobile ? 'MW' : 'WP',
             destinations_json: JSON.stringify(destinations),
@@ -607,7 +608,7 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
             // 결제 완료 화면이 「배송지 N곳으로 나눠 주문되었습니다」를 보이게 — 주문번호와 곳 수만 남긴다
             try { sessionStorage.setItem('multiShipOrder', JSON.stringify({ ord_num, count: destinations.length })); } catch (e) { /* noop */ }
             if (res.checkout_mode === 'payment_link') {
-                링크화면으로(res, { amount, item_name: body.item_name });
+                링크화면으로(res, { amount, item_name: body.item_name, link_phone: body.link_phone });
                 return { ...body, trans_id: res.id, group_count: res.group_count };
             }
             const target = (res.checkout_mode === 'forspay_ui') ? res.popup_url : res.launch_page_url;
@@ -666,7 +667,7 @@ export const onPayProductsByForspay = async (products_, payData_) => { // 인증
         if (res?.id > 0) {
             stampRetryDraft(ord_num); // 실패·취소 시 「다시 결제하기」가 이 주문의 입력값을 찾는다
             if (res.checkout_mode === 'payment_link') { // 링크결제 — 링크를 들고 기다리는 화면으로(utils/pay-link.js)
-                링크화면으로(res, { amount: payData.amount, item_name: payData.item_name });
+                링크화면으로(res, { amount: payData.amount, item_name: payData.item_name, link_phone: payData.link_phone });
                 return { ...payData, trans_id: res.id };
             }
             // forspay_ui → embed.popup_url / direct_pg_ui → launch_page_url.

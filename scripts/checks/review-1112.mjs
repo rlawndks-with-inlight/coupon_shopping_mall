@@ -14,7 +14,8 @@ const 읽기 = (root, p) => 주석제거(readFileSync(root + p, 'utf8').replace(
 
 if (백엔드있음) {
     const 기록 = 읽기(BACK_ROOT, 'controllers/excel_log.controller.js');
-    t('① 엑셀 기록 IP: XFF 맨 왼쪽을 쓰지 않는다', !/split\(','\)\[0\]/.test(기록) && /xff\[xff\.length - 2\]/.test(기록));
+    const 공용 = 읽기(BACK_ROOT, 'utils.js/util.js');   // 손님아이피 — 링크결제 문자와 같이 쓴다
+    t('① 엑셀 기록 IP: XFF 맨 왼쪽을 쓰지 않는다', !/split\(','\)\[0\]/.test(기록) && /손님아이피\(req\)/.test(기록) && /export const 손님아이피[\s\S]{0,400}xff\[xff\.length - 2\]/.test(공용));
 }
 const 목록 = 읽기(FRONT_ROOT, 'src/pages/manager/orders/trx/[type].js');
 t('② 잘림 안내는 남은 주문이 있을 때만', /잘림 = page > 20 && !\(전체 > 0 && 전체 <= 모은것\.length\)/.test(목록) && /전체 = Number\(결과\?\.total\) \|\| 전체/.test(목록));

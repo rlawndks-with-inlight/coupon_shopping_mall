@@ -84,12 +84,22 @@ const arrayOf = (name) => {
   }
   return new Function(`return ${dataSrc.slice(start, end + 1)}`)();
 };
-const 값 = { company: '주식회사 예시', shop: '예시몰', date: '2026년 8월 11일', pvcyName: '홍길동', phone: '010-0000-0000' };
+const 값 = { company: '주식회사 예시', shop: '예시몰', date: '2026년 8월 11일', pvcyName: '홍길동', phone: '010-0000-0000', smsKind: '문자 발송업체', smsVendor: '예시문자', smsWork: '결제 링크 안내 문자 발송' };
 for (const name of ['TERMS', 'PRIVACY']) {
   const out = resolve(arrayOf(name), 값);
   eq(`${name} — 부칙 있음`, out.some(([k, t]) => k === 'h' && t === '부칙'), true);
   eq(`${name} — 빠진 블록 없음`, out.length, arrayOf(name).length);
   eq(`${name} — 안 채워진 토큰 없음`, /\{\{\w+\}\}/.test(out.map(([, t]) => t).join('')), false);
+}
+// 문자 발송업체 — 손님에게 문자를 보내는 몰에만 나온다(2026-12-24). 안 보내는 몰에 이름만 비어 남으면 안 된다.
+{
+  const { smsKind, smsVendor, smsWork, ...문자없음 } = 값;
+  const 있는몰 = resolve(arrayOf('PRIVACY'), 값).map(([, t]) => t), 없는몰 = resolve(arrayOf('PRIVACY'), 문자없음).map(([, t]) => t);
+  const i = 있는몰.indexOf('문자 발송업체');
+  eq('문자 보내는 몰 — 위탁업체 세 줄', 있는몰.slice(i, i + 3), ['문자 발송업체', '수탁자 : 예시문자', '위탁업무 : 결제 링크 안내 문자 발송']);
+  eq('문자 안 보내는 몰 — 그 세 줄만 빠진다', [없는몰.length, 없는몰.some((t) => /문자 발송/.test(t))], [있는몰.length - 3, false]);
+  const 화면 = readFileSync(FRONT + 'src/pages/shop/auth/policy.js', 'utf8');
+  eq('문자를 쓸 수 있는 링크결제가 있는 몰에만 채운다', /m\?\.pay_method === 'link' && m\?\.sms\)/.test(화면) && /\.\.\.\(문자보내는몰\(themeDnsData\) \? 문자위탁 : \{\}\)/.test(화면), true);
 }
 // 이용안내는 토큰이 없어 값과 무관하게 전부 나와야 한다
 eq('GUIDE — 값이 없어도 전부 나온다', resolve(arrayOf('GUIDE'), {}).length, arrayOf('GUIDE').length);

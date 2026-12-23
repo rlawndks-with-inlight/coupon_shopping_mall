@@ -41,7 +41,7 @@ word-break:keep-all;
 
 // 값이 없으면 그 줄을 통째로 감출 토큰.
 // 예: 개인정보 보호책임자 전화번호를 아직 안 넣은 가맹점에서 '전화번호 : ' 만 찍히면 안 된다.
-const DROP_IF_EMPTY = ['pvcyName', 'phone', 'date'];
+const DROP_IF_EMPTY = ['pvcyName', 'phone', 'date', 'smsKind', 'smsVendor', 'smsWork'];
 
 const TOKEN = /\{\{(\w+)\}\}/g;
 

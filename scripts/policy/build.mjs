@@ -111,7 +111,10 @@ privacy = cut(privacy, '수탁자 : [㈜우진플랫폼]', '수탁자 : ㈜우�
 privacy = cut(privacy, '수탁자 : [택배회사명 또는 배송업체]', '수탁자 : 판매자가 지정한 택배사');
 privacy = cut(privacy, '수탁자 : [㈜페이레터, ㈜나이스정보통신, ㈜NHNKCP, ㈜한국정보통신, ㈜KSNET ]',
   '수탁자 : ㈜페이레터, ㈜나이스정보통신, ㈜NHNKCP, ㈜한국정보통신, ㈜KSNET');
-privacy = cutBlock(privacy, '문자·카카오톡·알림 발송업체', '※ 실제 이용하는 업체만 기재하고 사용하지 않는 업체는 삭제합니다.');
+privacy = cutBlock(privacy, '이메일 발송업체', '※ 실제 이용하는 업체만 기재하고 사용하지 않는 업체는 삭제합니다.');
+// 문자 발송업체 — 손님에게 문자를 보내는 몰(링크결제를 켠 몰)에서만 나온다. 값은 화면(pages/shop/auth/policy.js 문자위탁)이 채우고, 비면 세 줄이 빠진다.
+privacy = cut(privacy, '문자·카카오톡·알림 발송업체\n수탁자 : [업체명]\n위탁업무 : 주문·배송 안내, 문자메시지 및 카카오톡 알림 발송\n',
+  '{{smsKind}}\n수탁자 : {{smsVendor}}\n위탁업무 : {{smsWork}}\n');
 privacy = cut(privacy, '※ 실제 이용하는 업체만 기재하고 사용하지 않는 업체는 삭제합니다.\n');
 
 // 연령 확인 절차를 두지 않으므로 '법정대리인 동의'가 아니라 '가입 불가'로 고지한다
@@ -194,6 +197,7 @@ const header = `// ⚠ 이 파일은 자동 생성된다. 직접 고치지 마�
 // 블록 형식: ['h'|'p'|'li', 문자열]
 //   h  = 조 제목        p  = 항(①②③) 또는 문단        li = 각 호 나열
 // {{company}} {{shop}} {{date}} {{pvcyName}} {{phone}} 는 화면에서 브랜드 값으로 채운다.
+// {{smsKind}} {{smsVendor}} {{smsWork}} 는 손님에게 문자를 보내는 몰에서만 채운다.
 `;
 
 fs.writeFileSync(OUT, header + '\n' + dump('TERMS', TERMS) + '\n' + dump('PRIVACY', PRIVACY) + '\n' + dump('GUIDE', GUIDE) + '\n' + dump('CANCEL', CANCEL));

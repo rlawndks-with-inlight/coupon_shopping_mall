@@ -62,6 +62,11 @@ const toKoreanDate = (value) => {
   return `${Number(m[1])}년 ${Number(m[2])}월 ${Number(m[3])}일`;
 };
 
+// 손님에게 문자를 보내는 몰(결제 링크 문자, 2026-12-24)의 처리방침에만 적는 위탁업체.
+//   문자를 보내지 않는 몰에는 나오지 않는다 — 처리방침에는 실제로 맡기는 업체만 적는다.
+const 문자위탁 = { smsKind: '문자 발송업체', smsVendor: '실드플로(보내자)', smsWork: '결제 링크 안내 문자 발송' };
+const 문자보내는몰 = (dns) => (Array.isArray(dns?.payment_modules) ? dns.payment_modules : []).some((m) => m?.pay_method === 'link' && m?.sms);
+
 const Policy = (props) => {
   // embedded 기본값 false — 이 컴포넌트를 그냥 끼워 쓰는 22곳(쇼핑몰형/블로그형 회원가입, 주문서, 관리자 등)의
   // 렌더 결과가 지금과 동일해야 한다.
@@ -84,6 +89,7 @@ const Policy = (props) => {
     date: toKoreanDate(themeDnsData?.created_at) || toKoreanDate(themeDnsData?.establish_date),
     pvcyName: themeDnsData?.pvcy_rep_name || '',
     phone: themeDnsData?.phone_num || '',
+    ...(문자보내는몰(themeDnsData) ? 문자위탁 : {}),
   };
 
   // thegrazia(74)는 개인정보처리방침을 보정해서 쓴다(통관부호 수집·관세청 제공 고지, 닉네임·보안질문 제외 — policy-grazia.js).

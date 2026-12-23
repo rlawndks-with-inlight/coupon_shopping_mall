@@ -48,7 +48,7 @@ const t = (n, c) => eq(n, !!c, true);
 t('② 묶음이면 묶음정산으로(승인 하나로 묶음 주문 전부)', /if \(trx\.pay_group\) return await 묶음정산\(trx, txn, data\);/.test(pay));
 t('② 묶음정산: 승인 주문번호 = 묶음 번호, 승인 금액 = 묶음 합계', /String\(txn\?\.ord_num \?\? ''\) !== String\(trx\.pay_group\)/.test(pay)
   && /const 합계 = 묶음금액\(rows\);\s*\n\s*if \(Number\(txn\?\.amount\) !== 합계\)/.test(pay));
-t('② 묶음정산: 0·-1 인 주문만 원자적으로 5, 바꾼 주문만 적립·늦은승인정리', /WHERE id=\? AND trx_status IN \(0, -1\) AND IFNULL\(is_cancel_trans,0\)=0`,\s*\n\s*\[data\.trx_id \?\? r\.trx_id/.test(pay)
+t('② 묶음정산: 0·-1 인 주문만 원자적으로 5, 바꾼 주문만 적립·늦은승인정리', /WHERE id=\? AND trx_status IN \(0, -1\) AND IFNULL\(is_cancel_trans,0\)=0`,\s*\n\s*\[\.\.\.\(링크번호 \? \[링크번호\] : \[\]\), data\.trx_id \?\? r\.trx_id/.test(pay)
   && /if \(!바꿈\?\.affectedRows\) continue;/.test(pay));
 
 // ── ③ 취소·통지·대조 ───────────────────────────────────────────────────────

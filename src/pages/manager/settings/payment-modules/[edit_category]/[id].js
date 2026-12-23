@@ -36,7 +36,7 @@ const PaymentModuleEdit = () => {
   const isForspayMethodEnabled = (m) => {
     const mc = forspayCfg?.methods?.[m.key];
     if (mc && typeof mc.enabled !== 'undefined') return !!mc.enabled;
-    return !m.pending; // 설정 없으면 pending(삼성페이) 제외 기본 활성
+    return !m.pending && !m.optIn; // 설정 없으면 pending(삼성페이)·optIn(링크결제) 제외 기본 활성
   };
   const getForspayProvider = (key) => {
     const p = forspayCfg?.methods?.[key]?.provider;
@@ -69,7 +69,7 @@ const PaymentModuleEdit = () => {
       // 수단별 설정을 실제로 지정한 경우에만 전송 (미설정이면 컬럼 없이도 저장 가능 → 단일 PG 테스트는 ALTER 불필요)
       const methods = forspayCfg?.methods || {};
       if (Object.keys(methods).length > 0) {
-        payload.forspay_config = JSON.stringify({ methods });
+        payload.forspay_config = JSON.stringify({ ...forspayCfg, methods }); // 다른 설정(sign_keys)을 지우지 않는다
       }
     }
     let result = undefined;
@@ -140,6 +140,20 @@ const PaymentModuleEdit = () => {
                       })}
                     </Select>
                   </FormControl>
+                  {item?.trx_type == 41 &&
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Switch
+                        checked={forspayCfg?.methods?.link?.enabled === true}
+                        onChange={(e) => setForspayMethod('link', { enabled: e.target.checked })}
+                        inputProps={{ 'aria-label': '링크결제 사용' }}
+                      />
+                      <div>
+                        <Typography variant="subtitle2">링크결제 사용</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                          주문서 결제수단에 「링크결제」가 나옵니다. 링크결제 권한이 있는 결제키를 넣은 몰에서만 켜 주세요.
+                        </Typography>
+                      </div>
+                    </Stack>}
                   {SHOW_FORSPAY_ROUTING && item?.trx_type == 41 &&
                     <Card variant="outlined" sx={{ p: 2 }}>
                       <Typography variant="subtitle2" sx={{ mb: 0.5 }}>포스페이 결제수단 · PG 라우팅</Typography>

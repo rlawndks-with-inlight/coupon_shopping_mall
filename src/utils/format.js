@@ -61,6 +61,8 @@ export const forspayMethodList = [
     { key: 'samsungpay', label: '삼성페이 (준비중·협력사 확인 필요)', icon: 'simple-icons:samsungpay', color: '#1428A0', pending: true },
     // 라인페이는 맨 뒤 — 백엔드 FORSPAY_METHODS 와 같은 순서로 둔다(2026-10-14).
     { key: 'linepay', label: '라인페이', icon: 'simple-icons:line', color: '#00C300' },
+    // 링크결제(2026-12-23) — 결제창 대신 결제 링크를 준다. 링크결제 권한이 있는 결제키를 넣고 결제모듈에서 켠 몰에만 보인다(optIn).
+    { key: 'link', label: '링크결제', icon: 'mdi:link-variant', color: '#5B6472', optIn: true },
 ]
 // 포스페이 PG provider — 빈 값이면 모듈 기본(MID) 또는 포스페이 자동 라우팅.
 export const forspayProviderList = [

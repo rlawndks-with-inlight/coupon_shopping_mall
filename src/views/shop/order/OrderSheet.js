@@ -998,6 +998,8 @@ export default function OrderSheet({ router }) {
   const 고른수단이름 = () => _.find(paymentModules, (m) => m?.type == buyType && (buyType != 'auth_forspay' || m?.pay_method == buyPayMethod))?.title || '-';
   // 결제창으로 넘어가는 결제수단(포스페이/페이레터) — 입력란 없이 「결제하기」 로 결제창을 연다
   const 리다이렉트형 = buyType == 'auth_forspay' || buyType == 'card_payletter';
+  // 링크결제는 결제창이 아니라 결제 링크를 보여 주는 화면으로 간다(PayLinkView)
+  const 링크결제임 = buyType == 'auth_forspay' && buyPayMethod == 'link';
   // 「선택한 결제수단 + 결제하기」 는 한 곳에서 만든다 — 휴대폰은 패널, PC 는 오른쪽 상자가 쓴다(둘 중 하나만 보인다)
   const 결제하기버튼 = () => (
     <>
@@ -1006,8 +1008,8 @@ export default function OrderSheet({ router }) {
         onClick={() => setModal({
           func: () => { onPaySelectedRedirect(); },
           icon: 'ion:card-outline',
-          title: translate('결제를 진행하시겠습니까?'),
-        })}>{translate('결제하기')}</Button>
+          title: translate(링크결제임 ? '결제 링크를 받으시겠습니까?' : '결제를 진행하시겠습니까?'),
+        })}>{translate(링크결제임 ? '결제 링크 받기' : '결제하기')}</Button>
     </>
   );
   const 결제수단패널 = () => (

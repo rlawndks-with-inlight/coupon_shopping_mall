@@ -79,8 +79,8 @@ eq('복구 실패는 취소를 막지 않음', /\[취소\] 재고 복구 실패/
 // ⚠ 재고는 주문을 만들 때 미리 잡는다(결제창 띄운 사이 남이 못 사가게).
 //   잡기만 하고 놓아주는 자리가 없으면 카드 실패가 반복될 때마다 재고가 잠긴다.
 const ready = pay.slice(pay.indexOf('  ready: async'), pay.indexOf('  result: async'));
-eq('결제 실패 12경로 전부 재고 복구',
-  (ready.match(/return 결제실패응답\(trans_id, req, res, -100,/g) || []).length, 12);
+eq('결제 실패 13경로 전부 재고 복구',
+  (ready.match(/return 결제실패응답\(trans_id, req, res, -100,/g) || []).length, 13);
 // 2026-09-03: 차감 실패(초과판매)면 결제 전에 주문을 멈춘다. 그 응답은 반드시 결제실패정리(재고 원복) 뒤에만 나가야 한다.
 const 차감이후 = ready.slice(ready.indexOf('await decreaseStock'), ready.indexOf('if (trx_method == 1)'));
 eq('차감 실패 응답은 결제실패정리 뒤에만', /await 결제실패정리\(trans_id\);\s*\n\s*return response\(req, res, -100,/.test(차감이후), true);

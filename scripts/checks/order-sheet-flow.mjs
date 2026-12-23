@@ -63,7 +63,7 @@ t('결제수단패널이 정의돼 있다', sheet.includes('const 결제수단�
   const 버튼자리 = 패널.indexOf('결제하기버튼()');
   t('요약이 결제하기보다 위에 있다(그림과 같은 순서)', 요약자리 > 0 && 버튼자리 > 요약자리);
   const 버튼 = sheet.slice(idx(sheet, 'const 결제하기버튼 = () => ('), idx(sheet, 'const 결제수단패널 = ()'));
-  t('선택한 결제수단 이름을 결제하기 위에 적는다', 버튼.indexOf("translate('선택한 결제수단:')") >= 0 && 버튼.indexOf("translate('선택한 결제수단:')") < 버튼.indexOf("translate('결제하기')"));
+  t('선택한 결제수단 이름을 결제하기 위에 적는다', 버튼.indexOf("translate('선택한 결제수단:')") >= 0 && 버튼.indexOf("translate('선택한 결제수단:')") < 버튼.indexOf("'결제하기')}</Button>"));
   t('포스페이·페이레터(리다이렉트형) 결제하기가 패널 안에 있다', 패널.includes('{리다이렉트형 && <Box sx={{ mt: 2 }}>{결제하기버튼()}</Box>}')
     && sheet.includes("const 리다이렉트형 = buyType == 'auth_forspay' || buyType == 'card_payletter';"));
   t('결제창을 여는 버튼은 한 곳에서 만든다(패널·오른쪽 상자가 같이 쓴다)',

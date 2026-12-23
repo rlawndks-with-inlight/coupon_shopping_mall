@@ -13,6 +13,7 @@ import { findMissingRequired } from "src/data/order-form-types";
 import { requiredGroups, isComboMode, findCombination, optionExtraPrice, maxOrderable, isAddon, closeOptionLine, optionLines, purchaseUnits, removeOptionLine, setOptionLineCount, toggleAddonLine } from "src/data/product-options";
 import { makeOrdNum } from 'src/utils/function';
 import { stampRetryDraft } from 'src/utils/order-draft';
+import { 링크화면으로 } from 'src/utils/pay-link';
 import { formatLang } from 'src/utils/format';
 import { 추가배송비, 추가비줄, 섬안내 } from './island-fee';
 
@@ -565,9 +566,10 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
         return false;
     }
     const isMobile = /iPhone|Android|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const pay_method = payData_?.payment_modules?.pay_method || 'card';
     const features = 'width=480,height=760,scrollbars=yes,resizable=yes';
     let popup = null;
-    if (!isMobile) {
+    if (!isMobile && pay_method !== 'link') { // 링크결제는 결제창을 열지 않는다
         try { popup = window.open('', 'forspay_pay', features); } catch (e) { popup = null; }
     }
     const 팝업닫기 = () => { try { if (popup && !popup.closed) popup.close(); } catch (e) { } };
@@ -587,7 +589,6 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
                 detail_addr: 곳.detail_addr || '', delivery_memo: 곳.delivery_memo || '', products: d.products,
             });
         }
-        const pay_method = payData_?.payment_modules?.pay_method || 'card';
         const ord_num = makeOrdNum('FS');
         const 첫줄 = destinations[0]?.products?.[0]?.order_name || '상품';
         const 줄수 = destinations.reduce((s, d) => s + d.products.length, 0);
@@ -605,6 +606,10 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
             stampRetryDraft(ord_num);
             // 결제 완료 화면이 「배송지 N곳으로 나눠 주문되었습니다」를 보이게 — 주문번호와 곳 수만 남긴다
             try { sessionStorage.setItem('multiShipOrder', JSON.stringify({ ord_num, count: destinations.length })); } catch (e) { /* noop */ }
+            if (res.checkout_mode === 'payment_link') {
+                링크화면으로(res, { amount, item_name: body.item_name });
+                return { ...body, trans_id: res.id, group_count: res.group_count };
+            }
             const target = (res.checkout_mode === 'forspay_ui') ? res.popup_url : res.launch_page_url;
             if (target) {
                 if (popup) startForspayWindow(popup, res, { ...body, ord_num }, target, features);
@@ -632,9 +637,11 @@ export const onPayProductsByForspay = async (products_, payData_) => { // 인증
     // 모바일: 팝업 창 개념이 없어 새 탭이 되고 카카오페이 등 앱 결제가 불안정하다 →
     //         같은 탭 리다이렉트가 표준·안정적이라 팝업을 열지 않는다(뒤로가기로 취소, 모바일 PG 표준).
     // ★ 최종 확정은 서버 웹훅(noti_url)이 진실원 — 팝업/메시지/이동은 UX용이다.
+    // 구매자가 고른 결제수단 키(card/bank/kakaopay/…). 선택 옵션에 실려 옴. 기본은 신용카드.
+    const pay_method = payData_?.payment_modules?.pay_method || 'card';
     const features = 'width=480,height=760,scrollbars=yes,resizable=yes';
     let popup = null;
-    if (!isMobile) {
+    if (!isMobile && pay_method !== 'link') { // 링크결제는 결제창을 열지 않는다
         try { popup = window.open('', 'forspay_pay', features); } catch (e) { popup = null; }
     }
     const 팝업닫기 = () => { try { if (popup && !popup.closed) popup.close(); } catch (e) { } };
@@ -642,8 +649,6 @@ export const onPayProductsByForspay = async (products_, payData_) => { // 인증
     try {
         let products = products_;
         let payData = await makePayData(products, payData_);
-        // 구매자가 고른 결제수단 키(card/bank/kakaopay/…). 선택 옵션에 실려 옴. 기본은 신용카드.
-        const pay_method = payData_?.payment_modules?.pay_method || 'card';
         let ord_num = makeOrdNum('FS');
         if (payData?.products?.length > 1 || !payData?.item_name) {
             payData.item_name = payData?.products?.length > 1 ? `${payData?.products[0]?.order_name} 외 ${payData?.products?.length - 1}건` : (payData?.products[0]?.order_name || '상품');
@@ -660,6 +665,10 @@ export const onPayProductsByForspay = async (products_, payData_) => { // 인증
         let res = await apiManager('pays/auth_forspay', 'create', payData);
         if (res?.id > 0) {
             stampRetryDraft(ord_num); // 실패·취소 시 「다시 결제하기」가 이 주문의 입력값을 찾는다
+            if (res.checkout_mode === 'payment_link') { // 링크결제 — 링크를 들고 기다리는 화면으로(utils/pay-link.js)
+                링크화면으로(res, { amount: payData.amount, item_name: payData.item_name });
+                return { ...payData, trans_id: res.id };
+            }
             // forspay_ui → embed.popup_url / direct_pg_ui → launch_page_url.
             const target = (res.checkout_mode === 'forspay_ui') ? res.popup_url : res.launch_page_url;
             if (target) {

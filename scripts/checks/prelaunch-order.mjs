@@ -38,7 +38,7 @@ if (!백엔드있음) {
   const rec = 읽기(BACK_ROOT, 'scripts/forspay-reconcile.mjs');
   const trx = 읽기(BACK_ROOT, 'controllers/transaction.controller.js');
 
-  t('웹훅: result_cd 지름길 없음 — 거래조회 approved 일 때만 확정', !/body\.result_cd\s*===\s*'0000'/.test(주석제거(pay)) && /txn\?\.status === 'approved'[\s\S]{0,80}settleForspayTransaction\(trx\.id, txn, \{ card_num: body\.card_num \}\)/.test(pay));
+  t('웹훅: result_cd 지름길 없음 — 거래조회 approved 일 때만 확정', !/body\.result_cd\s*===\s*'0000'/.test(주석제거(pay)) && /txn\?\.status === 'approved'[\s\S]{0,420}settleForspayTransaction\(trx\.id, txn, \{ card_num: body\.card_num \}\)/.test(pay));
   t('웹훅: sign_key 가 있으면 서명이 없어도 거부', /const ok = !!body\.signature && forspayVerifySig\(/.test(pay));
   t('복귀: trans 와 ord 가 같은 주문이어야', /String\(transId\) !== String\(trx\.id\)/.test(pay));
   // 미결제(손님 취소) 세션은 포스페이가 409 not_found — '확인 중'이 아니라 결제 안 됨(9999)으로(2026-10-22)
@@ -59,7 +59,7 @@ if (!백엔드있음) {
 
   t('상태 변경: 포스페이 결제대기(0)는 가맹점이 못 바꾼다(50 이상 제외)', /이전상태 === 0 && Number\(이전\.trx_method\) === 41 && Number\(decode_user\?\.level\) < 50/.test(util));
   t('한정수량: 결제실패·미완료(-1)와 부분취소 수량은 안 센다', /t\.is_delete = 0 AND t\.trx_status >= 0/.test(opt) && /o\.order_count - IFNULL\(o\.cancel_count, 0\)/.test(opt));
-  t('대사: 승인됐는데 결제대기·미완료인 주문을 같은 확정 함수로 살린다', /WHERE trx_method=41 AND trx_status IN \(0, -1\)/.test(rec) && /settleForspayTransaction\(t\.id, txn\)/.test(rec) && /export \{ settleForspayTransaction \};/.test(pay));
+  t('대사: 승인됐는데 결제대기·미완료인 주문을 같은 확정 함수로 살린다', /WHERE trx_method=41 AND trx_status IN \(0, -1\)/.test(rec) && /settleForspayTransaction\(t\.id, txn\)/.test(rec) && /export \{ settleForspayTransaction[, }]/.test(pay));
   // 대사 속도(2026-10-30): 포스페이 조회 한도(키당 분당 60회)를 넘기면 500 — 2초 간격·500 이면 1분 쉬고 1회 재시도
   t('대사: 포스페이 조회 사이 최소 2초, 모든 조회가 같은 문(천천히)을 지난다',
     /FORSPAY_RECONCILE_CALL_GAP_MS \?\? '2000'/.test(rec) && /beforeEach: 천천히/.test(rec) && /await 천천히\(\); return forspayGetTransaction/.test(rec));

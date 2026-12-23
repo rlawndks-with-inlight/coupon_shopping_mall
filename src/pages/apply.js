@@ -320,7 +320,7 @@ const ApplyPage = () => {
 
       <Section title={st('apply.sec2')}>
         <Grid container spacing={2}>
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} sm={6} md={3}>
             <Field label={st('apply.fCeoName')} required>
               <TextField
                 fullWidth
@@ -333,7 +333,7 @@ const ApplyPage = () => {
               />
             </Field>
           </Grid>
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} sm={6} md={3}>
             <Field label={st('apply.fCeoPhone')} required>
               <TextField
                 fullWidth
@@ -347,7 +347,7 @@ const ApplyPage = () => {
               />
             </Field>
           </Grid>
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} md={6}>
             <Field label={st('apply.fCeoEmail')} required>
               <EmailField
                 value={form.ceo_email}
@@ -362,7 +362,7 @@ const ApplyPage = () => {
 
       <Section title={st('apply.sec3')}>
         <Grid container spacing={2}>
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} sm={6} md={3}>
             <Field label={st('apply.fMgrName')} required>
               <TextField
                 fullWidth
@@ -375,7 +375,7 @@ const ApplyPage = () => {
               />
             </Field>
           </Grid>
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} sm={6} md={3}>
             <Field label={st('apply.fMgrPhone')} required>
               <TextField
                 fullWidth
@@ -389,7 +389,7 @@ const ApplyPage = () => {
               />
             </Field>
           </Grid>
-          <Grid item xs={12} sm={4}>
+          <Grid item xs={12} md={6}>
             <Field label={st('apply.fMgrEmail')} required>
               <EmailField
                 value={form.manager_email}

@@ -374,6 +374,14 @@ export const onPayProductsByAuth = async (products_, payData_, type) => { // 인
 
         let insert_pay_ready = await apiManager(`pays/${type == 'payvery' ? 'auth' : 'auth_weroute'}`, 'create', payData)
         payData.temp = insert_pay_ready?.id
+        // 결제창 키는 몰 설정에 더는 실리지 않는다(2026-12-24, F12 로 보였다). 서버가 DB 에서 읽어 이 주문 응답으로만 준다.
+        payData.pay_key = insert_pay_ready?.pay_key ?? '';
+        payData.mid = insert_pay_ready?.mid ?? '';
+        payData.tid = insert_pay_ready?.tid ?? '';
+        if (!insert_pay_ready?.id || !payData.pay_key) {
+            toast.error(번역('이 결제수단은 지금 쓸 수 없습니다. 다른 결제수단을 골라 주세요.'));
+            return false;
+        }
 
         delete payData.products;
         delete payData.payment_modules;

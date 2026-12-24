@@ -1320,6 +1320,7 @@ const es = {
   "방금 문자를 보냈습니다. 잠시 후 다시 보내 주세요.": "Se acaba de enviar un SMS. Espera un momento antes de reenviarlo.",
   "결제 링크가 닫혔거나 곧 끝나서 문자를 보내지 않았습니다. 잠시 후 새 링크를 받아 주세요.": "No se envió el SMS porque el enlace está cerrado o a punto de caducar. Obtén un enlace nuevo en un momento.",
   "문자로 보낸 링크를 열면 결제할 수 있습니다. QR이나 아래 링크로 결제해도 됩니다.": "Abre el enlace que enviamos por SMS para pagar. También puedes usar el código QR o el enlace de abajo.",
+  "이 결제수단은 지금 쓸 수 없습니다. 다른 결제수단을 골라 주세요.": "Este método de pago no está disponible en este momento. Elija otro método de pago.",
 };
 
 export default es;

@@ -1325,6 +1325,7 @@ const en = {
   "방금 문자를 보냈습니다. 잠시 후 다시 보내 주세요.": "A text was just sent. Please wait a moment before resending.",
   "결제 링크가 닫혔거나 곧 끝나서 문자를 보내지 않았습니다. 잠시 후 새 링크를 받아 주세요.": "The text was not sent because the payment link is closed or about to expire. Please get a new link shortly.",
   "문자로 보낸 링크를 열면 결제할 수 있습니다. QR이나 아래 링크로 결제해도 됩니다.": "Open the link we texted to pay. You can also pay with the QR code or the link below.",
+  "이 결제수단은 지금 쓸 수 없습니다. 다른 결제수단을 골라 주세요.": "This payment method is not available right now. Please choose another payment method.",
 };
 
 export default en;

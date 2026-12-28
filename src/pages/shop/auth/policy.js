@@ -8,6 +8,7 @@ import { useLocales } from "src/locales";
 import PolicyBody from "src/components/elements/shop/PolicyBody";
 import { TERMS, PRIVACY, GUIDE, CANCEL } from "src/data/policy-content";
 import { graziaPrivacy, isGraziaPolicy } from "src/data/policy-grazia";
+import { 링크문자몰인가, 링크메일몰인가 } from 'src/utils/pay-link'
 
 // 약관·개인정보처리방침·이용안내 화면.
 //
@@ -65,7 +66,14 @@ const toKoreanDate = (value) => {
 // 손님에게 문자를 보내는 몰(결제 링크 문자, 2026-12-24)의 처리방침에만 적는 위탁업체.
 //   문자를 보내지 않는 몰에는 나오지 않는다 — 처리방침에는 실제로 맡기는 업체만 적는다.
 const 문자위탁 = { smsKind: '문자 발송업체', smsVendor: '실드플로(보내자)', smsWork: '결제 링크 안내 문자 발송' };
-const 문자보내는몰 = (dns) => (Array.isArray(dns?.payment_modules) ? dns.payment_modules : []).some((m) => m?.pay_method === 'link' && m?.sms);
+// 결제 링크를 메일로 보낼 수 있는 몰(2026-12-28). 메일 업체가 미국 회사라 「국외 이전」에도 적는다. 나가는 것은 메일 주소와 메일에 적힌 상품·금액이고 손님 이름·메모는 나가지 않는다(서버 utils.js/payments/link-mail.js).
+const 메일위탁 = {
+  mailKind: '메일 발송업체', mailVendor: 'Plus Five Five, Inc.(Resend)', mailWork: '결제 링크 안내 메일 발송',
+  moveTo: 'Plus Five Five, Inc.(Resend, privacy@resend.com)', moveWhere: '미국', moveWhat: '결제 링크를 메일로 받는 분의 메일 주소, 메일에 적힌 상품과 금액', moveWhy: '결제 링크 안내 메일 발송',
+  moveHow: '메일을 보낼 때 인터넷으로 암호화해 전송', moveKeep: '메일 발송 위탁계약이 끝날 때까지',
+  moveNo: '결제 링크를 문자 등 다른 방법으로 보내 달라고 회사에 요청할 수 있으며, 거부해도 결제에 불이익이 없습니다.',
+};
+const 이전없음 = { noMoveLead: '다음과 같이', noMove: '“회사는 현재 이용자의 개인정보를 국외로 이전하고 있지 않습니다.”' };
 
 const Policy = (props) => {
   // embedded 기본값 false — 이 컴포넌트를 그냥 끼워 쓰는 22곳(쇼핑몰형/블로그형 회원가입, 주문서, 관리자 등)의
@@ -89,7 +97,8 @@ const Policy = (props) => {
     date: toKoreanDate(themeDnsData?.created_at) || toKoreanDate(themeDnsData?.establish_date),
     pvcyName: themeDnsData?.pvcy_rep_name || '',
     phone: themeDnsData?.phone_num || '',
-    ...(문자보내는몰(themeDnsData) ? 문자위탁 : {}),
+    ...(링크문자몰인가(themeDnsData) ? 문자위탁 : {}),
+    ...(링크메일몰인가(themeDnsData) ? 메일위탁 : 이전없음),
   };
 
   // thegrazia(74)는 개인정보처리방침을 보정해서 쓴다(통관부호 수집·관세청 제공 고지, 닉네임·보안질문 제외 — policy-grazia.js).

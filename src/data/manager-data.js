@@ -33,6 +33,7 @@ export const PATH_MANAGER = {
     trxCancel: path(ROOTS_MANAGER, '/orders/trx-cancel'),
     invoice: path(ROOTS_MANAGER, '/orders/invoice'),
     cashBill: path(ROOTS_MANAGER, '/orders/cash-bill'),
+    payLinks: path(ROOTS_MANAGER, '/orders/pay-links'),
   },
   products: {
     root: path(ROOTS_MANAGER, '/products'),

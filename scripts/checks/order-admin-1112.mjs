@@ -72,7 +72,7 @@ t('화면: 결제실패를 넣어 받으면 실패 사유 열', /split\(','\)\.i
 
 // 메뉴와 엑셀 창이 같은 판정을 쓴다
 const 메뉴 = readFileSync(FRONT_ROOT + 'src/layouts/manager/nav/config-navigation.js', 'utf8');
-t('입금대기 수단 판정은 한 곳(order-menu.js)', /import \{ 입금대기수단있음 \} from 'src\/utils\/order-menu';/.test(메뉴) && !/const 입금대기수단있음 =/.test(메뉴));
+t('입금대기 수단 판정은 한 곳(order-menu.js)', /import \{[^}]*입금대기수단있음[^}]*\} from 'src\/utils\/order-menu';/.test(메뉴) && !/const 입금대기수단있음 =/.test(메뉴));
 
 // 서버 — 상태 열쇠가 화면과 같고, 관리자 화면에서만 쓴다
 if (백엔드있음) {

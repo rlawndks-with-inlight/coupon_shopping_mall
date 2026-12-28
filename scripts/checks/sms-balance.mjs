@@ -19,7 +19,7 @@ t('메일로 알린다(잔액이 없으면 문자는 못 간다)', /await sendMa
 t('한 번만: 기록을 먼저 잡고 보낸다', /INSERT IGNORE INTO alimtalk_logs/.test(모듈) && /if \(!r\?\.affectedRows\) return 'duplicate';[\s\S]*await sendMail\(/.test(모듈));
 t('메일이 실패하면 열쇠를 비켜 다음에 다시 보낸다', /SET status='failed', ref=\?/.test(모듈));
 t('내보내는 글에서 긴 숫자(전화번호)를 가린다', /이유: \$\{\[code, 가리기\(message\)\]/.test(모듈) && /replace\(\/\[0-9\]\{7,\}\/g, '\*\*\*'\)/.test(모듈));
-t('새 주문 알림·시험 문자 실패 때 부른다', (알림.match(/문자실패알림예약\(\{/g) || []).length === 2);
+t('새 주문 알림·결제 링크 결제완료 알림·시험 문자 실패 때 부른다', (알림.match(/문자실패알림예약\(\{/g) || []).length === 3);
 t('링크결제 문자 실패 때 부른다(갔는지 모를 때는 빼고)', (링크.match(/문자실패알림예약\(\{/g) || []).length === 2 && /if \(id && !모름 && !e\?\.sqlMessage\) 문자실패알림예약/.test(링크));
 t('문자·결제 흐름이 기다리지 않는다', /문자실패알림예약 = \(것\) => \{ setImmediate\(/.test(모듈) && !/await 문자실패알림/.test(알림 + 링크));
 

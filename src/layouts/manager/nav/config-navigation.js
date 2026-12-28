@@ -12,6 +12,7 @@ import { isShopgoBrand, isShopgoMerchant, SHOPGO_MASTER_ID } from 'src/utils/is-
 import { HOME_TEXT_SCHEMA } from 'src/data/home-texts';
 import { 본사화면 } from 'src/utils/manager-visibility';
 import { 입금대기수단있음 } from 'src/utils/order-menu';
+import { 링크결제몰인가 } from 'src/utils/pay-link';
 import { useOrderMenuCounts } from 'src/utils/order-menu-counts';
 import { 메뉴건수 } from './MenuCount';
 
@@ -275,6 +276,7 @@ export const navConfig = () => {
         {
           title: '주문관리',
           path: PATH_MANAGER.orders.trx + '/all',//PATH_MANAGER.orders.root,
+          activePath: PATH_MANAGER.orders.root, // 하위 화면(결제 링크 보내기 등)에 있을 때도 펼쳐 둔다
           icon: ICONS.ecommerce,
           // 접혀 있을 때만 보이는 숫자(infoClosed) — 펼치면 아래 「결제완료」「취소요청」 칸이 제 숫자를 보인다
           infoClosed: 메뉴건수(결제완료수 + 취소요청수, `처리할 주문 ${결제완료수 + 취소요청수}건 (결제완료 ${결제완료수} · 취소요청 ${취소요청수})`),
@@ -315,6 +317,8 @@ export const navConfig = () => {
                 { title: '취소완료', path: PATH_MANAGER.orders.trxCancel + '/2' },
               ],
             },
+            // 결제 링크 보내기 — 쇼핑몰 주문이 없는 결제(전화 주문·예약금). 링크결제를 켠 샵고 가맹점에만(2026-12-28).
+            ...(isShopgoMerchant(themeDnsData) && 링크결제몰인가(themeDnsData) ? [{ title: '결제 링크 보내기', path: PATH_MANAGER.orders.payLinks }] : []),
             // 엑셀 내려받기 기록 — 최상위 관리자(level 50)만(사장님 요청 2026-11-12). 서버도 50 미만은 막는다.
             ...(Number(user?.level) >= 50 ? [{ title: '엑셀 내려받기 기록', path: '/manager/orders/excel-logs' }] : []),
           ],

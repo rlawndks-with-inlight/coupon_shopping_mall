@@ -13,7 +13,6 @@ import { findMissingRequired } from "src/data/order-form-types";
 import { requiredGroups, isComboMode, findCombination, optionExtraPrice, maxOrderable, isAddon, closeOptionLine, optionLines, purchaseUnits, removeOptionLine, setOptionLineCount, toggleAddonLine } from "src/data/product-options";
 import { makeOrdNum } from 'src/utils/function';
 import { stampRetryDraft } from 'src/utils/order-draft';
-import { 링크화면으로 } from 'src/utils/pay-link';
 import { formatLang } from 'src/utils/format';
 import { 추가배송비, 추가비줄, 섬안내 } from './island-fee';
 
@@ -577,7 +576,7 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
     const pay_method = payData_?.payment_modules?.pay_method || 'card';
     const features = 'width=480,height=760,scrollbars=yes,resizable=yes';
     let popup = null;
-    if (!isMobile && pay_method !== 'link') { // 링크결제는 결제창을 열지 않는다
+    if (!isMobile) {
         try { popup = window.open('', 'forspay_pay', features); } catch (e) { popup = null; }
     }
     const 팝업닫기 = () => { try { if (popup && !popup.closed) popup.close(); } catch (e) { } };
@@ -605,7 +604,6 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
             buyer_name: payData_?.buyer_name, buyer_phone: payData_?.buyer_phone, password: payData_?.password,
             item_name: 줄수 > 1 ? `${첫줄} 외 ${줄수 - 1}건` : 첫줄,
             amount, use_point: 0, ord_num, pay_method,
-            ...(payData_?.link_phone ? { link_phone: payData_.link_phone } : {}), // 링크결제 — 링크를 문자로 받을 번호
             front_url: window.location.origin,
             user_agent: isMobile ? 'MW' : 'WP',
             destinations_json: JSON.stringify(destinations),
@@ -615,10 +613,6 @@ export const onPayProductsByForspayMulti = async (products_, payData_, 곳들) =
             stampRetryDraft(ord_num);
             // 결제 완료 화면이 「배송지 N곳으로 나눠 주문되었습니다」를 보이게 — 주문번호와 곳 수만 남긴다
             try { sessionStorage.setItem('multiShipOrder', JSON.stringify({ ord_num, count: destinations.length })); } catch (e) { /* noop */ }
-            if (res.checkout_mode === 'payment_link') {
-                링크화면으로(res, { amount, item_name: body.item_name, link_phone: body.link_phone });
-                return { ...body, trans_id: res.id, group_count: res.group_count };
-            }
             const target = (res.checkout_mode === 'forspay_ui') ? res.popup_url : res.launch_page_url;
             if (target) {
                 if (popup) startForspayWindow(popup, res, { ...body, ord_num }, target, features);
@@ -650,7 +644,7 @@ export const onPayProductsByForspay = async (products_, payData_) => { // 인증
     const pay_method = payData_?.payment_modules?.pay_method || 'card';
     const features = 'width=480,height=760,scrollbars=yes,resizable=yes';
     let popup = null;
-    if (!isMobile && pay_method !== 'link') { // 링크결제는 결제창을 열지 않는다
+    if (!isMobile) {
         try { popup = window.open('', 'forspay_pay', features); } catch (e) { popup = null; }
     }
     const 팝업닫기 = () => { try { if (popup && !popup.closed) popup.close(); } catch (e) { } };
@@ -674,10 +668,6 @@ export const onPayProductsByForspay = async (products_, payData_) => { // 인증
         let res = await apiManager('pays/auth_forspay', 'create', payData);
         if (res?.id > 0) {
             stampRetryDraft(ord_num); // 실패·취소 시 「다시 결제하기」가 이 주문의 입력값을 찾는다
-            if (res.checkout_mode === 'payment_link') { // 링크결제 — 링크를 들고 기다리는 화면으로(utils/pay-link.js)
-                링크화면으로(res, { amount: payData.amount, item_name: payData.item_name, link_phone: payData.link_phone });
-                return { ...payData, trans_id: res.id };
-            }
             // forspay_ui → embed.popup_url / direct_pg_ui → launch_page_url.
             const target = (res.checkout_mode === 'forspay_ui') ? res.popup_url : res.launch_page_url;
             if (target) {

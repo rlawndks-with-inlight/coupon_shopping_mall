@@ -85,8 +85,10 @@ const arrayOf = (name) => {
   return new Function(`return ${dataSrc.slice(start, end + 1)}`)();
 };
 const 값 = { company: '주식회사 예시', shop: '예시몰', date: '2026년 8월 11일', pvcyName: '홍길동', phone: '010-0000-0000', smsKind: '문자 발송업체', smsVendor: '예시문자', smsWork: '결제 링크 안내 문자 발송' };
+const 메일값 = { mailKind: '메일 발송업체', mailVendor: '예시메일', mailWork: '결제 링크 안내 메일 발송', moveTo: '예시메일', moveWhere: '미국', moveWhat: '메일 주소', moveWhy: '안내 메일', moveHow: '전송', moveKeep: '계약 끝날 때까지', moveNo: '다른 방법 요청' };
+const 이전값 = { noMoveLead: '다음과 같이', noMove: '“회사는 현재 이용자의 개인정보를 국외로 이전하고 있지 않습니다.”' };
 for (const name of ['TERMS', 'PRIVACY']) {
-  const out = resolve(arrayOf(name), 값);
+  const out = resolve(arrayOf(name), { ...값, ...메일값, ...이전값 });
   eq(`${name} — 부칙 있음`, out.some(([k, t]) => k === 'h' && t === '부칙'), true);
   eq(`${name} — 빠진 블록 없음`, out.length, arrayOf(name).length);
   eq(`${name} — 안 채워진 토큰 없음`, /\{\{\w+\}\}/.test(out.map(([, t]) => t).join('')), false);
@@ -99,7 +101,16 @@ for (const name of ['TERMS', 'PRIVACY']) {
   eq('문자 보내는 몰 — 위탁업체 세 줄', 있는몰.slice(i, i + 3), ['문자 발송업체', '수탁자 : 예시문자', '위탁업무 : 결제 링크 안내 문자 발송']);
   eq('문자 안 보내는 몰 — 그 세 줄만 빠진다', [없는몰.length, 없는몰.some((t) => /문자 발송/.test(t))], [있는몰.length - 3, false]);
   const 화면 = readFileSync(FRONT + 'src/pages/shop/auth/policy.js', 'utf8');
-  eq('문자를 쓸 수 있는 링크결제가 있는 몰에만 채운다', /m\?\.pay_method === 'link' && m\?\.sms\)/.test(화면) && /\.\.\.\(문자보내는몰\(themeDnsData\) \? 문자위탁 : \{\}\)/.test(화면), true);
+  eq('문자를 쓸 수 있는 링크결제가 있는 몰에만 채운다', /링크문자몰인가 = \(dns\) => !!dns\?\.pay_link\?\.sms;/.test(readFileSync(FRONT + 'src/utils/pay-link.js', 'utf8')) && /\.\.\.\(링크문자몰인가\(themeDnsData\) \? 문자위탁 : \{\}\)/.test(화면), true);
+}
+// 메일 발송업체와 국외 이전(2026-12-28) — 메일을 보내는 몰은 이전 내용을, 나머지 몰은 「이전하고 있지 않습니다」를 적는다. 둘이 함께 나오면 거짓말이 된다.
+{
+  const 글 = (v) => resolve(arrayOf('PRIVACY'), { ...값, ...v }).map(([, t]) => t);
+  const 메일몰 = 글(메일값), 보통몰 = 글(이전값), 없다 = (t) => /국외로 이전하고 있지 않습니다|이전이 없는 경우/.test(t), 있다 = (t) => /^(이전받는 자|이전 국가|이전 항목|이전 목적|이전 일시 및 방법|거부 방법) : /.test(t);
+  eq('메일 보내는 몰 — 이전 내용 여섯 줄, 「이전 없음」은 없음', [메일몰.filter(있다).length, 메일몰.some(없다), 메일몰.includes('수탁자 : 예시메일')], [6, false, true]);
+  eq('다른 몰 — 「이전 없음」 두 줄, 이전 내용은 없음', [보통몰.some(있다), 보통몰.filter(없다).length, 보통몰.some((t) => /메일 발송업체/.test(t))], [false, 2, false]);
+  const 화면 = readFileSync(FRONT + 'src/pages/shop/auth/policy.js', 'utf8');
+  eq('메일을 쓸 수 있는 링크결제가 있는 몰에만 채운다', /링크메일몰인가 = \(dns\) => !!dns\?\.pay_link\?\.mail;/.test(readFileSync(FRONT + 'src/utils/pay-link.js', 'utf8')) && /\.\.\.\(링크메일몰인가\(themeDnsData\) \? 메일위탁 : 이전없음\)/.test(화면), true);
 }
 // 이용안내는 토큰이 없어 값과 무관하게 전부 나와야 한다
 eq('GUIDE — 값이 없어도 전부 나온다', resolve(arrayOf('GUIDE'), {}).length, arrayOf('GUIDE').length);

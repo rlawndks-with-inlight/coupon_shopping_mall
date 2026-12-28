@@ -10,7 +10,7 @@
 // 원본에서 덜어내는 것(우리 서비스에 없는 기능):
 //   - 적립금·쿠폰   : ShopGo 가맹점에서 쓰지 않기로 함
 //   - 마케팅/광고   : 수신동의를 받지 않기로 함
-//   - 이메일        : 가입에서 이메일을 수집하지 않는다(발송도 안 한다)
+//   - 이메일        : 가입에서 이메일을 수집하지 않는다(관리자가 결제 링크를 메일로 보낼 때만 쓴다 — 아래 메일 발송업체)
 //   - 만14세 법정대리인 동의 : 연령 확인 절차를 두지 않으므로 '가입 불가'로 바꾼다
 //
 // 실행: node scripts/policy/build.mjs
@@ -114,7 +114,11 @@ privacy = cut(privacy, '수탁자 : [㈜페이레터, ㈜나이스정보통신, 
 privacy = cutBlock(privacy, '이메일 발송업체', '※ 실제 이용하는 업체만 기재하고 사용하지 않는 업체는 삭제합니다.');
 // 문자 발송업체 — 손님에게 문자를 보내는 몰(링크결제를 켠 몰)에서만 나온다. 값은 화면(pages/shop/auth/policy.js 문자위탁)이 채우고, 비면 세 줄이 빠진다.
 privacy = cut(privacy, '문자·카카오톡·알림 발송업체\n수탁자 : [업체명]\n위탁업무 : 주문·배송 안내, 문자메시지 및 카카오톡 알림 발송\n',
-  '{{smsKind}}\n수탁자 : {{smsVendor}}\n위탁업무 : {{smsWork}}\n');
+  '{{smsKind}}\n수탁자 : {{smsVendor}}\n위탁업무 : {{smsWork}}\n{{mailKind}}\n수탁자 : {{mailVendor}}\n위탁업무 : {{mailWork}}\n');
+// 메일 발송업체가 미국 회사라, 메일을 보낼 수 있는 몰은 「국외로 이전하지 않는다」 대신 무엇을 어디로 보내는지 적는다(2026-12-28).
+// 값은 화면(policy.js 메일위탁·이전없음)이 채운다 — 둘 중 한쪽만 나온다.
+privacy = cut(privacy, '현재 개인정보의 국외 이전이 없는 경우에는 다음과 같이 표시할 수 있습니다.\n“회사는 현재 이용자의 개인정보를 국외로 이전하고 있지 않습니다.”\n',
+  '현재 개인정보의 국외 이전이 없는 경우에는 {{noMoveLead}} 표시할 수 있습니다.\n{{noMove}}\n이전받는 자 : {{moveTo}}\n이전 국가 : {{moveWhere}}\n이전 항목 : {{moveWhat}}\n이전 목적 : {{moveWhy}}\n이전 일시 및 방법 : {{moveHow}}\n보유·이용기간 : {{moveKeep}}\n거부 방법 : {{moveNo}}\n');
 privacy = cut(privacy, '※ 실제 이용하는 업체만 기재하고 사용하지 않는 업체는 삭제합니다.\n');
 
 // 연령 확인 절차를 두지 않으므로 '법정대리인 동의'가 아니라 '가입 불가'로 고지한다
@@ -197,7 +201,7 @@ const header = `// ⚠ 이 파일은 자동 생성된다. 직접 고치지 마�
 // 블록 형식: ['h'|'p'|'li', 문자열]
 //   h  = 조 제목        p  = 항(①②③) 또는 문단        li = 각 호 나열
 // {{company}} {{shop}} {{date}} {{pvcyName}} {{phone}} 는 화면에서 브랜드 값으로 채운다.
-// {{smsKind}} {{smsVendor}} {{smsWork}} 는 손님에게 문자를 보내는 몰에서만 채운다.
+// {{smsKind}} {{smsVendor}} {{smsWork}} 는 손님에게 문자를 보내는 몰에서만, {{mail…}} {{move…}} 는 메일을 보내는 몰에서만 채운다. {{noMove…}} 는 그 반대다.
 `;
 
 fs.writeFileSync(OUT, header + '\n' + dump('TERMS', TERMS) + '\n' + dump('PRIVACY', PRIVACY) + '\n' + dump('GUIDE', GUIDE) + '\n' + dump('CANCEL', CANCEL));

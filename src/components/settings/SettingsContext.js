@@ -167,6 +167,7 @@ export function SettingsProvider({ children }) {
       dns_data['shop_obj'] = data?.shop_obj ?? [];
       dns_data['blog_obj'] = data?.blog_obj ?? [];
       dns_data['payment_modules'] = data?.payment_modules ?? [];
+      dns_data['pay_link'] = data?.pay_link ?? null; // 관리자 「결제 링크 보내기」를 쓸 수 있는 몰인가(utils/pay-link.js)
       dns_data['products'] = data?.products ?? [];
       dns_data['basic_info'] = data?.basic_info ?? "";
       // 손님 입력항목은 여기 없다. 상품마다 다르므로 상품 상세 응답에 실려 온다

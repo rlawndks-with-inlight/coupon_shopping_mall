@@ -6,6 +6,8 @@ import {
 import axios from "axios";
 import toast from "react-hot-toast";
 import ManagerLayout from "src/layouts/manager/ManagerLayout";
+import { useSettingsContext } from "src/components/settings";
+import { 링크결제몰인가 } from "src/utils/pay-link";
 
 // 새 주문 알림(문자) — 가맹점 관리자가 자기 몰 것을 직접 켜고 받을 번호를 넣는다(2026-12-28 사장님). 본사 화면에는 없다.
 //   결제가 완료되면 저장된 휴대폰으로 문자를 보낸다. 서버: controllers/order_alert.controller.js, utils.js/order-alert.js
@@ -21,11 +23,12 @@ const 번호보기 = (n) => {
 const 숫자만 = (v) => String(v ?? '').replace(/[^0-9]/g, '');
 const 시각 = (v) => String(v ?? '').replace('T', ' ').slice(0, 16);
 const 상태칩 = { sent: ['보냄', 'success'], failed: ['실패', 'error'], pending: ['보내는 중', 'default'] };
-const 종류글 = { new_order: '새 주문', test: '시험 문자' };
+const 종류글 = { new_order: '새 주문', pay_link: '결제 링크', test: '시험 문자' };
 const 오류글 = (e, 기본) => e?.response?.data?.message || 기본;
 const 쪽크기 = 10;
 
 const OrderAlertPage = () => {
+  const { themeDnsData } = useSettingsContext();
   const [info, setInfo] = useState(null); // 서버에 저장된 값 { ready, new_order_on, phones, max_phones, sample, month_orders, month_sent }
   const [막힘, set막힘] = useState('');
   const [on, setOn] = useState(false);
@@ -101,7 +104,7 @@ const OrderAlertPage = () => {
         <Box>
           <Typography variant="h5">새 주문 알림</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            손님이 결제를 마치면 아래 휴대폰으로 문자를 보내 드립니다.
+            손님이 결제를 마치면 아래 휴대폰으로 문자를 보내 드립니다.{링크결제몰인가(themeDnsData) && ' 「결제 링크 보내기」로 보낸 링크가 결제됐을 때도 알려 드립니다.'}
           </Typography>
         </Box>
 

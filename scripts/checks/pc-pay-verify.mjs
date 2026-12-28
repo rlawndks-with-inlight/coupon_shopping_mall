@@ -34,7 +34,7 @@ if (!백엔드있음) {
   const pay = 읽기(BACK_ROOT, 'controllers/pay.controller.js');
   const route = 읽기(BACK_ROOT, 'routes/pay.route.js');
   const 판정 = pay.slice(pay.indexOf('const 포스페이결과판정 ='), pay.indexOf('const 결제실패정리 ='));
-  const 확인 = pay.slice(pay.indexOf('forspayVerify: async'), pay.indexOf('forspayLinkStatus: async'));
+  const 확인 = pay.slice(pay.indexOf('forspayVerify: async'), pay.indexOf('forspayFailReason: async'));
   const 모바일 = pay.slice(pay.indexOf('forspayReturn: async'), pay.indexOf('forspayCallback: async'));
 
   t('라우트: /forspay/verify(POST)', /\.route\('\/forspay\/verify'\)\s*\.post\(payCtrl\.forspayVerify\);/.test(route));
@@ -54,7 +54,7 @@ if (!백엔드있음) {
   t('웹훅: 승인 조회 실패는 503(재전송), 거래 없음(409/404)은 200', /if \(st === 409 \|\| st === 404\) return res\.status\(200\)\.send\(\{ ok: true \}\);\s*logger\.error\(`\[forspay webhook\] 승인 조회 실패 — 재전송 요청\(503\)[^\n]*\n\s*return res\.status\(503\)\.send\(\{ ok: false \}\);/.test(웹훅));
   t('웹훅: 승인 조회는 응답 기한 안(8초)', /forspayGetTransaction\(\{ app_key: creds\?\.app_key, ord_num: ord, cxl_seq: 0, timeout: 8000 \}\)/.test(웹훅));
   t('웹훅: 취소 기록 조회 실패도 503', /취소 레코드 조회 실패 — 재전송 요청\(503\)[^\n]*\n\s*return res\.status\(503\)\.send\(\{ ok: false \}\);/.test(웹훅));
-  t('웹훅: 서명 불일치·남의 주문은 재전송 받지 않는다(200)', /return res\.status\(200\)\.send\(\{ ok: false \}\); \}/.test(웹훅) && /Number\(trx\.trx_method\) !== 41\) return res\.status\(200\)\.send\(\{ ok: true \}\);/.test(웹훅));
+  t('웹훅: 서명 불일치·남의 주문은 재전송 받지 않는다(200)', /return res\.status\(200\)\.send\(\{ ok: false \}\); \}/.test(웹훅) && /if \(!관리자링크 && \(!trx \|\| Number\(trx\.trx_method\) !== 41\)\) return res\.status\(200\)\.send\(\{ ok: true \}\);/.test(웹훅));
   t('웹훅: 예기치 못한 오류도 503', /logger\.error\(errText\(err\)\);\s*return res\.status\(503\)\.send\(\{ ok: false \}\);\s*\}\s*\},\s*forspayConfirm/.test(pay));
 }
 

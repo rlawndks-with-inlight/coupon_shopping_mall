@@ -150,7 +150,7 @@ const PaymentModuleEdit = () => {
                       <div>
                         <Typography variant="subtitle2">링크결제 사용</Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                          주문서 결제수단에 「링크결제」가 나옵니다. 링크결제 권한이 있는 결제키를 넣은 몰에서만 켜 주세요.
+                          가맹점 관리자에 「주문관리 › 결제 링크 보내기」가 생깁니다. 손님 화면에는 나오지 않습니다. 링크결제 권한이 있는 결제키를 넣은 몰에서만 켜 주세요.
                         </Typography>
                       </div>
                     </Stack>}

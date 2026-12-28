@@ -71,6 +71,10 @@ const 본사목록 = 메뉴.slice(메뉴.indexOf('if (isMasterSite()) {'), 메�
 t('메뉴는 가맹점 설정관리 아래 한 번, 본사 목록에는 없다', 메뉴.split(메뉴줄).length === 2 && 메뉴.indexOf(메뉴줄) > 메뉴.indexOf("title: '설정관리'") && !/새 주문 알림/.test(본사목록) && 메뉴.split("'새 주문 알림'").length === 2);
 t('그 화면에 있어도 「설정관리」가 펼쳐져 있다', /title: '설정관리',\s*\n\s*path: PATH_MANAGER\.settings\.default \+ `\/\$\{themeDnsData\?\.id\}`,\s*\n\s*activePath: PATH_MANAGER\.settings\.root,/.test(메뉴)
     && ['vertical', 'mini'].every((k) => /useActiveLink\(data\.activePath \|\| data\.path\)/.test(읽기(FRONT_ROOT + `src/components/nav-section/${k}/NavList.js`))));
+const 준비목록 = 주석제거(읽기(FRONT_ROOT + 'src/views/manager/dashboards/OnboardingChecklist.js'));
+t('오픈 준비 목록에 「새 주문 알림 켜기」 — 켜야 완료, 필수는 아님, 못 보는 계정에는 없음', /알림 !== '없음' \? \[\{ key: 'order-alert', label: '새 주문 알림 켜기', tag: '권장', note: '[^']+', done: 알림 === true, route: '\/manager\/settings\/order-alert' \}\]/.test(준비목록) && /\.catch\(\(\) => \{ if \(alive\) set알림\('없음'\); \}\)/.test(준비목록));
+const 가이드 = 읽기(FRONT_ROOT + 'src/components/manager/guideContent.js');
+t('이용가이드 「쇼핑몰 오픈까지」 7번에 있다', /id: 'order-alert', part: 1, no: '7'/.test(가이드) && 가이드.indexOf("id: 'order-alert'") < 가이드.indexOf("part: 2, badge"));
 t('옛 본사 화면 파일은 없다', !fs.existsSync(FRONT_ROOT + 'src/pages/manager/alimtalk.js') && !fs.existsSync(BACK_ROOT + 'controllers/alimtalk.controller.js'));
 t('시험 문자는 저장된 번호로만(저장 전에는 단추가 잠긴다)', /disabled=\{!info\.ready \|\| 바뀜 \|\| !info\.phones\?\.length\}/.test(화면) && /axios\.post\('\/api\/order-alert\/test'\)/.test(화면));
 

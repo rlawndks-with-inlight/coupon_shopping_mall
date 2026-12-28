@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card, Box, Stack, Typography, Button, LinearProgress, IconButton } from '@mui/material';
 import { Icon } from '@iconify/react';
 import { useRouter } from 'next/router';
+import axios from 'axios';
 import { useSettingsContext } from 'src/components/settings';
 import { apiManager } from 'src/utils/api';
 import { isShopgoMerchant } from 'src/utils/is-shopgo';
@@ -64,6 +65,18 @@ const OnboardingChecklist = () => {
     return () => { alive = false; };
   }, [dns?.id]);
 
+  // 새 주문 알림(문자)을 켰는지 — 기본이 꺼짐이라 여기서 알려 주지 않으면 있는 줄 모른다(2026-12-28 사장님).
+  // null = 확인 전(완료로 치지 않는다) · true/false = 켬/끔 · '없음' = 볼 수 없는 계정(레벨 40 미만)이거나 못 읽음 → 줄을 빼 둔다.
+  const [알림, set알림] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    if (!dns?.id || !isShopgoMerchant(dns)) return;
+    axios.get('/api/order-alert')
+      .then(({ data: res }) => { if (alive) set알림(Boolean(res?.data?.new_order_on)); })
+      .catch(() => { if (alive) set알림('없음'); });
+    return () => { alive = false; };
+  }, [dns?.id]);
+
   const catDone = (themeCategoryList ?? []).some((g) => (g?.product_categories?.length ?? 0) > 0);
   // 마이그레이션 브랜드는 합성 그룹 id=0(falsy) 이므로 존재 여부로 판단(?? 0 로 0 도 유효 라우팅).
   const catRoute = (themeCategoryList ?? [])[0]
@@ -82,9 +95,10 @@ const OnboardingChecklist = () => {
       { key: 'payment', label: '결제수단 연결', tag: '필수', required: true, hqManaged: true, done: (dns?.payment_modules?.length ?? 0) > 0 },
       ...(isSectionBuilder ? [{ key: 'design', label: '메인페이지 꾸미기', tag: '권장', done: ((dns?.shop_obj?.length ?? 0) + (dns?.blog_obj?.length ?? 0)) > 0, route: mainDesignRoute(dns) }] : []),
       ...(!isSectionBuilder && hasHomeTexts ? [{ key: 'home-texts', label: '홈 화면 문구 작성', tag: '권장', note: '미입력 시 기본 문구', done: Object.keys(so?.home_texts ?? {}).length > 0, route: '/manager/designs/home-texts' }] : []),
+      ...(알림 !== '없음' ? [{ key: 'order-alert', label: '새 주문 알림 켜기', tag: '권장', note: '켜 두면 주문이 들어올 때 휴대폰으로 문자가 갑니다', done: 알림 === true, route: '/manager/settings/order-alert' }] : []),
     ];
     return list;
-  }, [dns, so, themeCategoryList, catDone, catRoute, isBlog, isShop, isSingleProductBlog, isSectionBuilder, hasHomeTexts, productCount]);
+  }, [dns, so, themeCategoryList, catDone, catRoute, isBlog, isShop, isSingleProductBlog, isSectionBuilder, hasHomeTexts, productCount, 알림]);
 
   const doneCount = steps.filter((s) => s.done).length;
   const requiredAllDone = steps.filter((s) => s.required).every((s) => s.done);

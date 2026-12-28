@@ -76,7 +76,7 @@ if (백엔드있음) {
   const 문자길 = pay.slice(pay.indexOf('forspayLinkSms: async'), pay.indexOf('forspayFailReason: async'));
   t('문자: 다시 보내기는 열려 있는 마지막 링크이고 우리 서명이 맞을 때만', /if \(!것 \|\| !주소서명맞나\(pay_ord, 것\.issue, url, req\.body\?\.sig\)\) return/.test(문자길) && /링크주문읽기\(req\)/.test(문자길) && /paylink-url:\$\{pay_ord\}:\$\{issue\}:\$\{url\}/.test(문자) && /timingSafeEqual/.test(문자));
   t('문자: 글에 손님이 보낸 상품명·이름을 그대로 넣지 않는다', !/item_name/.test(문자) && /주문자: 이름가림\(buyer_name\)/.test(문자) && /SELECT p\.id, p\.product_name FROM transaction_orders/.test(문자));
-  t('문자: 주문·번호·접속한 곳·몰마다 횟수를 센다', /문자한도 = \{ 주문: \d+, 번호한시간: \d+, 번호하루: \d+, 접속하루: \d+, 몰하루: \d+ \}/.test(문자) && 문자.indexOf('await 자리잡기(') < 문자.indexOf('axios.post('));
+  t('문자: 주문·번호마다 24시간 100통 이상, 몰마다 따로 센다(몰 전체·접속 주소 한도 없음)', /문자한도 = \{ 주문: \d{3,}, 번호: \d{3,} \};/.test(문자) && /FROM pay_link_sms WHERE brand_id=\? AND /.test(문자) && !/ip_key=\?/.test(문자) && 문자.indexOf('await 자리잡기(') < 문자.indexOf('axios.post('));
   t('문자: 번호·주소·글을 남기지 않는다', /phone_key CHAR\(64\)/.test(문자표) && !/\b(phone|receiver|url|msg)\b/.test(문자표) && /phone_key: blindIndex\(/.test(문자));
   t('문자: 답이 없으면 끊는다(주문 화면이 멈추지 않게)', Number(문자.match(/기다림 = (\d+)/)?.[1]) <= 6000 && /timeout: 기다림/.test(문자));
   t('문자: 길 이름이 /:trx_type 보다 앞에', 라우트.indexOf('/forspay/link/sms') > 0 && 라우트.indexOf('/forspay/link/sms') < 라우트.indexOf(".route('/:trx_type')"));

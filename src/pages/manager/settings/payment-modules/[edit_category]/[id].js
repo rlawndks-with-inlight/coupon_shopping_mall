@@ -36,7 +36,7 @@ const PaymentModuleEdit = () => {
   const isForspayMethodEnabled = (m) => {
     const mc = forspayCfg?.methods?.[m.key];
     if (mc && typeof mc.enabled !== 'undefined') return !!mc.enabled;
-    return !m.pending && !m.optIn; // 설정 없으면 pending(삼성페이)·optIn(링크결제) 제외 기본 활성
+    return !m.pending; // 설정 없으면 pending(삼성페이) 제외 기본 활성
   };
   const getForspayProvider = (key) => {
     const p = forspayCfg?.methods?.[key]?.provider;
@@ -143,14 +143,14 @@ const PaymentModuleEdit = () => {
                   {item?.trx_type == 41 &&
                     <Stack direction="row" spacing={1} alignItems="center">
                       <Switch
-                        checked={forspayCfg?.methods?.link?.enabled === true}
+                        checked={forspayCfg?.methods?.link?.enabled !== false}
                         onChange={(e) => setForspayMethod('link', { enabled: e.target.checked })}
                         inputProps={{ 'aria-label': '링크결제 사용' }}
                       />
                       <div>
                         <Typography variant="subtitle2">링크결제 사용</Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                          가맹점 관리자에 「주문관리 › 결제 링크 보내기」가 생깁니다. 손님 화면에는 나오지 않습니다. 링크결제 권한이 있는 결제키를 넣은 몰에서만 켜 주세요.
+                          결제키에 링크결제 권한이 있으면 가맹점 관리자에 「주문관리 › 링크결제」 메뉴가 저절로 생깁니다. 권한은 포스페이에서 열어 줍니다. 손님 화면에는 나오지 않습니다. 이 가맹점이 쓰지 않게 하려면 끄세요.
                         </Typography>
                       </div>
                     </Stack>}

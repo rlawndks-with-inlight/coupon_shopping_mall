@@ -1,7 +1,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { FRONT_ROOT, BACK_ROOT, 백엔드있음, 주석제거 } from './_roots.mjs';
 
-// 링크결제는 손님 화면에 없다(2026-12-28 사장님) — 관리자 「결제 링크 보내기」에서만 만든다(그쪽 약속은 pay-links.mjs).
+// 링크결제는 손님 화면에 없다(2026-12-28 사장님) — 관리자 「링크결제」에서만 만든다(그쪽 약속은 pay-links.mjs).
 //   · 주문서 결제수단에 나오지 않고, 예전 화면이 보내와도 서버가 거절한다(조용히 신용카드로 넘어가지 않는다)
 //   · 손님이 고를 수 있던 때 만든 링크의 결제 반영·취소·대조는 그대로 된다
 
@@ -18,7 +18,7 @@ t(`손님 화면 ${손님쪽.length}개 파일에 링크결제가 없다${남은
 const 사전 = ['ko', 'en', 'ja', 'cn', 'es'].filter((l) => /"(링크결제|결제 링크 받기|새 링크 받기)":/.test(읽기(FRONT_ROOT, `src/locales/langs/${l}.js`)));
 t('사전에 손님용 링크결제 문구가 남아 있지 않다', 사전.length === 0);
 const 모듈 = 읽기(FRONT_ROOT, 'src/pages/manager/settings/payment-modules/[edit_category]/[id].js');
-t('본사 결제모듈: 켜야 쓰고(optIn), 저장할 때 다른 설정을 지우지 않는다', /key: 'link'[^\n]*optIn: true/.test(읽기(FRONT_ROOT, 'src/utils/format.js')) && /return !m\.pending && !m\.optIn;/.test(모듈) && /JSON\.stringify\(\{ \.\.\.forspayCfg, methods \}\)/.test(모듈));
+t('본사 결제모듈: 처음부터 켜져 있고(끄면 꺼짐), 저장할 때 다른 설정을 지우지 않는다', /key: 'link'[^\n]*adminOnly: true/.test(읽기(FRONT_ROOT, 'src/utils/format.js')) && /checked=\{forspayCfg\?\.methods\?\.link\?\.enabled !== false\}/.test(모듈) && /JSON\.stringify\(\{ \.\.\.forspayCfg, methods \}\)/.test(모듈));
 t('관리자 메뉴·처리방침은 서버가 주는 pay_link 로 안다', /링크결제몰인가 = \(dns\) => !!dns\?\.pay_link;/.test(읽기(FRONT_ROOT, 'src/utils/pay-link.js')) && /dns_data\['pay_link'\] = data\?\.pay_link \?\? null;/.test(읽기(FRONT_ROOT, 'src/components/settings/SettingsContext.js')));
 
 if (백엔드있음) {
@@ -40,8 +40,8 @@ if (백엔드있음) {
   t('예전 주문서가 보내오면 주문을 만들기 전에 거절한다', 거절 > pay.indexOf('  ready: async') && 거절 < pay.indexOf('여러곳주문(req, res, {', 거절) && 거절 < pay.indexOf('insertQuery(', 거절));
   t('손님용 요청 주소가 없다', !/forspay\/link/.test(읽기(BACK_ROOT, 'routes/pay.route.js')) && !/forspayLink|링크토큰/.test(pay + mod));
   const 설정 = al.slice(al.indexOf('export const 결제링크설정'));
-  t('몰 설정 응답에는 켰는지와 문자·메일을 보낼 수 있는지만 싣는다(결제키·설정 없음)', /methods\?\.link\?\.enabled === true \? \{ sms: 문자설정됨\(\), mail: 손님메일설정됨\(\) \} : null/.test(설정)
-    && shop.indexOf("data['pay_link'] = 결제링크설정(") > 0 && shop.indexOf("data['pay_link'] = 결제링크설정(") < shop.indexOf("data['payment_modules'] = 결제수단목록("));
+  t('몰 설정 응답에는 켰는지와 문자·메일을 보낼 수 있는지만 싣는다(결제키·설정 없음)', /권한 === true \|\| \(권한 === null && 켬 === true\) \? \{ sms: 문자설정됨\(\), mail: 손님메일설정됨\(\) \} : null;/.test(설정)
+    && shop.indexOf("data['pay_link'] = await 결제링크설정(") > 0 && shop.indexOf("data['pay_link'] = await 결제링크설정(") < shop.indexOf("data['payment_modules'] = 결제수단목록("));
 
   // 이미 만든 링크
   t('정산: 우리가 이 주문에 만든 링크의 승인만 받는다(단건·묶음)', (pay.match(/const 링크번호 = await 링크승인번호\(trx, txn\);/g) || []).length === 2

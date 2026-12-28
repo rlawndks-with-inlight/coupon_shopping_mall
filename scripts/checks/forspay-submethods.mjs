@@ -46,8 +46,8 @@ t('주문서 목록은 결제가능으로 거른다', /if \(!결제가능\(allow
 const 페이코 = 수단.find((m) => m.key === 'payco'), 토스 = 수단.find((m) => m.key === 'tosspay');
 t('페이코=간편결제 route 4, 토스페이=route 5', 페이코?.pg === 3 && 페이코?.route === '4' && 토스?.pg === 3 && 토스?.route === '5');
 const 프론트목록 = readFileSync(new URL('../../src/utils/format.js', import.meta.url), 'utf8').match(/export const forspayMethodList = \[([\s\S]*?)\n\]/)?.[1] ?? '';
-// 링크결제(optIn)는 손님이 고르는 수단이 아니라 관리자 「결제 링크 보내기」 스위치다 — 백엔드 카탈로그에 없다(2026-12-28)
-const 프론트키 = [...프론트목록.matchAll(/key: '(\w+)'([^\n]*)/g)].filter((m) => !/optIn: true/.test(m[2])).map((m) => m[1]);
+// 링크결제(adminOnly)는 손님이 고르는 수단이 아니라 관리자 「링크결제」 스위치다 — 백엔드 카탈로그에 없다(2026-12-28)
+const 프론트키 = [...프론트목록.matchAll(/key: '(\w+)'([^\n]*)/g)].filter((m) => !/adminOnly: true/.test(m[2])).map((m) => m[1]);
 t('프론트 결제수단 목록 키 = 백엔드 카탈로그 키(같은 순서)', 프론트키.join(',') === 수단.map((m) => m.key).join(','));
 
 // 거절 코드 → 손님 안내(원문은 보이지 않는다)

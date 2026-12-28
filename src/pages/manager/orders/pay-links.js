@@ -11,7 +11,7 @@ import ManagerLayout from 'src/layouts/manager/ManagerLayout';
 import { useSettingsContext } from 'src/components/settings';
 import { 링크결제몰인가, 링크문자몰인가, 링크메일몰인가, 문자번호인가, 메일주소인가 } from 'src/utils/pay-link';
 
-// 결제 링크 보내기(2026-12-28 사장님) — 손님이 쇼핑몰에서 주문하지 않아도 가맹점이 금액을 적어 결제 링크를 만든다.
+// 링크결제(2026-12-28 사장님) — 손님이 쇼핑몰에서 주문하지 않아도 가맹점이 금액을 적어 결제 링크를 만든다.
 //   보내는 방법은 셋 중 하나를 고른다: 문자 · 메일 · 링크만 띄우기(복사·QR).
 //   전화·카카오톡 주문, 미수금, 예약금, 추가 금액처럼 상품·배송지가 없는 결제다. 그래서 주문 목록(발송할 주문)과 섞지 않고 여기서만 본다.
 //   링크 주소는 만들 때 한 번만 온다(포스페이가 다시 주지 않고, 우리도 저장하지 않는다 — 가진 사람은 누구나 결제할 수 있다).
@@ -236,7 +236,7 @@ const PayLinks = () => {
 
   const 머리 = (
     <Box>
-      <Typography variant="h5">결제 링크 보내기</Typography>
+      <Typography variant="h5">링크결제</Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
         미수금, 예약금, 추가 금액, 전화나 카카오톡으로 받은 주문을 결제 링크로 받습니다. 손님은 링크를 열어 바로 결제합니다.
       </Typography>

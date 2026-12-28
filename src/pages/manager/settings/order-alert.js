@@ -104,7 +104,7 @@ const OrderAlertPage = () => {
         <Box>
           <Typography variant="h5">새 주문 알림</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
-            손님이 결제를 마치면 아래 휴대폰으로 문자를 보내 드립니다.{링크결제몰인가(themeDnsData) && ' 「결제 링크 보내기」로 보낸 링크가 결제됐을 때도 알려 드립니다.'}
+            손님이 결제를 마치면 아래 휴대폰으로 문자를 보내 드립니다.{링크결제몰인가(themeDnsData) && ' 「링크결제」로 보낸 링크가 결제됐을 때도 알려 드립니다.'}
           </Typography>
         </Box>
 

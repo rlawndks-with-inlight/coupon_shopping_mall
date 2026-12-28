@@ -1,8 +1,8 @@
 import fs from 'fs';
 import { BACK_ROOT, FRONT_ROOT, 주석제거 } from './_roots.mjs';
 
-// 관리자 「결제 링크 보내기」(2026-12-28) — 지켜야 할 것을 붙잡아 둔다.
-//   ① 자기 몰 관리자만, 링크결제를 켠 샵고 가맹점만.
+// 관리자 「링크결제」(2026-12-28) — 지켜야 할 것을 붙잡아 둔다.
+//   ① 자기 몰 관리자만, 링크결제를 끄지 않은 샵고 가맹점만. 메뉴는 결제키에 권한이 있으면 저절로 생긴다.
 //   ② 살아 있는 링크는 한 건에 하나 — 다시 보내기는 앞 링크를 닫은 뒤에만 만든다. 같은 요청이 두 번 와도 하나.
 //   ③ 결제완료는 포스페이 거래 조회로만, 한 번만. 통지 본문은 믿지 않는다.
 //   ④ 환불은 한 번에 하나씩. 답을 못 받으면 「실패」라고 하지 않고 취소 기록을 본다.
@@ -24,11 +24,15 @@ const 순서 = (s, ...것) => { let i = -1; for (const x of 것) { const j = s.i
 console.log('① 권한');
 const 내몰 = 토막(컨트롤러, 'const 내몰', 'const 실패');
 t('레벨 40 · 보고 있는 몰 = 토큰의 몰', /checkLevel\(req\.cookies\.token, 40, res\)/.test(내몰) && /canWriteBrand\(decode_user, brand_id\)/.test(내몰));
-t('샵고 가맹점이고 링크결제를 켠 몰만', /isShopgoMerchant\(brand\)/.test(내몰) && /!creds\?\.link_on/.test(내몰));
+t('샵고 가맹점이고 링크결제를 끄지 않은 몰만', /isShopgoMerchant\(brand\)/.test(내몰) && /!creds\?\.link_on/.test(내몰));
 const 길 = [...경로.matchAll(/payLinkCtrl\.(\w+)/g)].map((m) => m[1]);
 t('여섯 가지 요청이 모두 내몰() 을 먼저 거친다', 길.length === 6 && 길.every((k) => /^\s*try \{\s*const 몰 = await 내몰\(req, res\);\s*if \(!몰\) return;/.test(토막(컨트롤러, `    ${k}: async (req, res, next) => {`, '\n    },').split('=> {').slice(1).join('=> {'))));
 t('한 줄을 읽을 때 늘 몰 번호를 같이 본다', /WHERE id=\? AND brand_id=\? AND made=1/.test(반영));
-t('메뉴는 링크결제를 켠 샵고 가맹점에만', /링크결제몰인가/.test(메뉴) && /payLinks/.test(메뉴));
+t('메뉴는 링크결제를 쓸 수 있는 샵고 가맹점에만', /링크결제몰인가/.test(메뉴) && /payLinks/.test(메뉴));
+
+const 허용 = 뒤('', 'utils.js/payments/forspay-allowed.js');
+t('켜짐: 본사가 끄지 않았고 결제키에 권한이 있을 때(결제키마다 따로 적는다)', /if \(켬 === false\) return null;/.test(허용) && /createHash\('sha256'\)\.update\(String\(app_key\)\)/.test(허용) && /\[951, 1000\]\.includes/.test(허용));
+t('권한 확인은 손님 응답을 기다리게 하지 않는다', /\n    if \([^\n]*링크권한다시초[^\n]*\) 링크권한다시확인\(/.test(허용) && !/await 링크권한다시확인/.test(허용));
 
 console.log('② 링크는 하나');
 t('요청번호가 몰마다 하나뿐(표의 UNIQUE + INSERT IGNORE)', /UNIQUE KEY uk_req \(brand_id, req_key\)/.test(표) && /INSERT IGNORE INTO merchant_pay_links/.test(컨트롤러));

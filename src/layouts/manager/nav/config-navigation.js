@@ -185,6 +185,8 @@ export const navConfig = () => {
             children: [
               { title: '가맹점 신청 관리', path: PATH_MANAGER.merchantApplications },
               { title: '가맹점 현황', path: PATH_MANAGER.merchants },
+              // 가맹점별 매출 — 최상위(레벨50)만(사장님 요청 2026-12-28). 서버도 50 미만은 막는다.
+              ...(isDeveloper() ? [{ title: '가맹점 매출', path: '/manager/merchant-sales' }] : []),
             ],
           },
         ],

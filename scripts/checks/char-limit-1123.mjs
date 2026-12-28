@@ -9,7 +9,7 @@ import { FRONT_ROOT, BACK_ROOT, 백엔드있음 } from './_roots.mjs';
 //   ④ 손님 이름 칸 — 암호화 칸이라 한글 약 51자까지 → 주문서·주소록·비회원 문의 50자, 서버도 막음
 //   ⑤ 관리자 짧은 칸 — 옵션 이름 30·항목 50 등 → 공용 글자 수 표시, 상품 저장 전 서버 검사
 
-const 읽기 = (root, p) => readFileSync(root + p, 'utf8');
+const 읽기 = (root, p) => readFileSync(root + p, 'utf8').replace(/\r\n/g, '\n');
 let pass = 0, fail = 0;
 const t = (name, cond) => { if (cond) { pass++; console.log('  ok  ' + name); } else { fail++; console.log('  FAIL ' + name); } };
 

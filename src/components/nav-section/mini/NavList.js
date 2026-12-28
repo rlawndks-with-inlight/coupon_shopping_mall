@@ -21,7 +21,7 @@ export default function NavList({ data, depth, hasChild }) {
 
   const { pathname } = useRouter();
 
-  const { active, isExternalLink } = useActiveLink(data.path);
+  const { active, isExternalLink } = useActiveLink(data.activePath || data.path);
 
   const [open, setOpen] = useState(false);
 

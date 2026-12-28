@@ -185,8 +185,6 @@ export const navConfig = () => {
             children: [
               { title: '가맹점 신청 관리', path: PATH_MANAGER.merchantApplications },
               { title: '가맹점 현황', path: PATH_MANAGER.merchants },
-              // 새 주문 알림톡 — 본사만 켜고 끈다(2026-12-11). 과금 방식이 정해지기 전이라 가맹점 메뉴에는 넣지 않는다.
-              { title: '새 주문 알림톡', path: '/manager/alimtalk' },
             ],
           },
         ],
@@ -469,9 +467,12 @@ export const navConfig = () => {
           {
             title: '설정관리',
             path: PATH_MANAGER.settings.default + `/${themeDnsData?.id}`,
+            activePath: PATH_MANAGER.settings.root, // 하위 화면(새 주문 알림 등)에 있을 때도 펼쳐 둔다. path 는 접힌 메뉴에서 누르면 가는 곳이라 그대로 둔다
             icon: ICONS.setting,
             children: [
               { title: '기본설정', path: PATH_MANAGER.settings.default + `/${themeDnsData?.id}` },
+              // 새 주문 알림(문자) — 가맹점이 자기 몰 것을 직접 켠다(2026-12-28). 우리 문자 계정으로 나가므로 샵고 가맹점만.
+              ...(isShopgoMerchant(themeDnsData) ? [{ title: '새 주문 알림', path: PATH_MANAGER.settings.orderAlert }] : []),
               ...(isDeveloper() ? [{ title: '브랜드설정', path: PATH_MANAGER.settings.brands }] : []),
               ...(isDeveloper() ? [{ title: '컬럼관리', path: PATH_MANAGER.settings.columns }] : []),
               ...(isDeveloper() ? [{ title: '결제모듈관리', path: PATH_MANAGER.settings.paymentModules }] : []),

@@ -28,7 +28,7 @@ export const 링크화면주소 = (ord_num) => `/shop/auth/pay-link?ord_num=${en
 // 링크는 주문을 만들 때·새 링크를 받을 때 서버가 문자로 보낸다. 화면은 결과를 보여 주고, 다시 보내 달라고 할 때 주소와 서명(sig)을 돌려준다.
 //   문자: { 번호, 결과 } — 결과는 서버 link-sms.js 의 값(sent·failed·unknown·limited·too_soon·bad_phone). 번호를 비우고 주문했으면 둘 다 ''.
 //   서명이 안 왔으면 문자를 쓸 수 없는 때다(문자: null) — QR·링크 복사만 보인다.
-export const 문자번호인가 = (v) => /^(010[0-9]{8}|01[16789][0-9]{7,8})$/.test(String(v ?? '').replace(/[^0-9]/g, '')); // 서버(alimtalk.js 휴대폰인가)와 같은 규칙
+export const 문자번호인가 = (v) => /^(010[0-9]{8}|01[16789][0-9]{7,8})$/.test(String(v ?? '').replace(/[^0-9]/g, '')); // 서버(order-alert.js 휴대폰인가)와 같은 규칙
 export const 번호가림 = (v) => { const d = String(v ?? '').replace(/[^0-9]/g, ''); return `${d.slice(0, 3)}-****-${d.slice(-4)}`; };
 
 // 주문 만들기 응답을 이 탭에 두고 기다리는 화면으로 간다.

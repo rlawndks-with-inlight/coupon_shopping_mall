@@ -67,6 +67,7 @@ export const PATH_MANAGER = {
   settings: {
     root: path(ROOTS_MANAGER, '/settings'),
     default: path(ROOTS_MANAGER, '/settings/default'),
+    orderAlert: path(ROOTS_MANAGER, '/settings/order-alert'),
     parcelOut: path(ROOTS_MANAGER, '/settings/parcel-out'),
     paymentModules: path(ROOTS_MANAGER, '/settings/payment-modules'),
     brands: path(ROOTS_MANAGER, '/settings/brands'),

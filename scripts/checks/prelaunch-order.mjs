@@ -45,7 +45,7 @@ if (!백엔드있음) {
   t('복귀: 409/404(거래 없음)는 결제 안 됨 — 확인 중(0001)으로 보내지 않는다', /없음 = st === 409 \|\| st === 404; 조회실패 = !없음;/.test(pay) && /if \(조회실패 \|\| \(!없음 && !txn\?\.status\)/.test(pay) && pay.includes("if (없음) return { result_cd: 'CANCEL', txn };"));
   t('확정: 0·-1 에서만, 주문번호·금액 대조', /WHERE id=\? AND trx_status IN \(0, -1\) AND IFNULL\(is_cancel_trans,0\)=0/.test(pay)
     && /String\(txn\?\.ord_num \?\? ''\) !== String\(trx\.ord_num \?\? ''\)/.test(pay) && /Number\(txn\?\.amount\) !== Number\(trx\.amount\)/.test(pay));
-  t('ready: 몰에 등록된 결제모듈만', /SELECT id FROM payment_modules WHERE brand_id=\? AND trx_type=\? LIMIT 1`, \[brand_id, trx_method\]/.test(pay));
+  t('ready: 몰에 등록된 결제모듈만', /FROM payment_modules WHERE brand_id=\? AND trx_type=\? ORDER BY \(id=\?\) DESC, id DESC LIMIT 1`,\s*\[brand_id, trx_method, 고른모듈\]\);\s*if \(!모듈\) \{[\s\S]{0,200}?return response\(req, res, -100, "이 쇼핑몰에서 사용할 수 없는 결제수단입니다\."/.test(pay));
   t('ready: 핀트리 인증 실패 시 결제완료(5)를 -1 로', /UPDATE transactions SET trx_status=-1 WHERE id=\? AND trx_status=5`, \[trans_id\]/.test(pay));
   t('전체취소(포스페이): 금액은 transactions.amount, 화면 값 안 씀', /const 현금 = Math\.max\(0, Number\(trx\.amount\) \|\| 0\);/.test(pay) && /amount: 현금 \}\)/.test(pay) && !/ord_num: trx\.ord_num, amount \}\);\s*await markCanceled/.test(pay));
   t('전체취소(포스페이): 이미 취소·부분취소 이력이면 거부, 잠금 안에서 다시 확인', /withCancelLock\(trx\.id, async \(\) => \{/.test(pay) && /FROM transaction_cancels WHERE trans_id=\?`, \[trx\.id\]/.test(pay));
